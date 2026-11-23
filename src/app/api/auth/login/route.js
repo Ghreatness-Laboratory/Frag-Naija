@@ -11,11 +11,14 @@ export async function POST(request) {
       return NextResponse.json({ error: 'email and password are required' }, { status: 400 });
     }
 
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return NextResponse.json({ error: 'Authentication is not configured (missing Supabase env vars).' }, { status: 503 });
+    }
+
     // Create client inside handler so build-time static analysis doesn't throw
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    );
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 

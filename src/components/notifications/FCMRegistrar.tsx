@@ -25,7 +25,7 @@ export default function FCMRegistrar() {
   useEffect(() => {
     async function register() {
       const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
-      if (!vapidKey || !('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+      if (!vapidKey || !firebaseConfig.apiKey || !firebaseConfig.projectId || !('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
       await loadScript('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js');
       const firebase = window.firebase;

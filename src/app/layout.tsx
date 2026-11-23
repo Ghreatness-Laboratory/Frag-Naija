@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/therealfavicon.png',
     shortcut: '/therealfavicon.png',
-    apple: '/icons/icon-192.png',
+    apple: '/apple-touch-icon.png',
   },
 };
 

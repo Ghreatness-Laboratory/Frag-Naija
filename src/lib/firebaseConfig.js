@@ -1,11 +1,11 @@
 export const firebaseConfig = {
-  apiKey: 'AIzaSyC5ogLf-T8RSp-R4QRiGH6X8iwR09F-L7k',
-  authDomain: 'frag-naija-21727.firebaseapp.com',
-  projectId: 'frag-naija-21727',
-  storageBucket: 'frag-naija-21727.firebasestorage.app',
-  messagingSenderId: '1048178503639',
-  appId: '1:1048178503639:web:25eed49e40924d16e92592',
-  measurementId: 'G-8Z62HFQMR2',
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '',
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || '',
 };
 
 export const firebaseVapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '';

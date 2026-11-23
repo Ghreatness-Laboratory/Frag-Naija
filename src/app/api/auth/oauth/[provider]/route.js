@@ -13,10 +13,13 @@ export async function GET(request, { params }) {
     return NextResponse.redirect(`${siteUrl}/login?error=unsupported_oauth_provider`);
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.redirect(`${siteUrl}/login?error=supabase_not_configured`);
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

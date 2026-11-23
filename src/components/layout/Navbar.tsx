@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, User, ChevronRight, Sun, Moon, LogOut, Wallet, Shield, ShieldCheck, Gamepad2, Bell, Settings } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
@@ -101,9 +102,22 @@ export default function Navbar() {
       <DisclaimerModal />
       <nav className="fixed left-0 right-0 top-0 z-50 flex min-h-14 items-center border-b border-fn-gborder bg-fn-dark px-3 sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(3.5rem + env(safe-area-inset-top))' }}>
         {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center gap-1.5 border-0 outline-none ring-0 focus:outline-none focus-visible:outline-none sm:mr-6 [&_span]:border-none [&_span]:outline-none">
-          <span className="font-display text-lg sm:text-xl font-black text-fn-green tracking-widest glow-text">FRAG</span>
-          <span className="font-display text-lg sm:text-xl font-black text-fn-text tracking-widest">NAIJA</span>
+        <Link
+          href="/"
+          aria-label="FragNaija Home"
+          className="flex shrink-0 items-center border-0 outline-none ring-0 focus:outline-none focus-visible:outline-none sm:mr-6"
+        >
+          <span className="relative flex h-9 w-16 items-center justify-center overflow-hidden rounded-sm bg-[#0a0a0a]">
+            <Image
+              src="/assets/aistudio/image_e9725181.png"
+              alt="FragNaija"
+              width={970}
+              height={1080}
+              priority
+              referrerPolicy="no-referrer"
+              className="h-full w-full scale-110 object-cover object-center"
+            />
+          </span>
         </Link>
 
         {/* Game switcher — desktop */}

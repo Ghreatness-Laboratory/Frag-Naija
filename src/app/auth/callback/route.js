@@ -16,11 +16,17 @@ export async function GET(request) {
     return NextResponse.redirect(`${siteUrl}/login?error=${error || 'missing_code'}`);
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.redirect(`${siteUrl}/login?error=supabase_not_configured`);
+  }
+
   const verifierCookie = request.cookies.get(PKCE_VERIFIER_COOKIE)?.value;
   const pkceVerifier = verifierCookie ? decodeURIComponent(verifierCookie) : null;
   const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    supabaseUrl,
+    supabaseAnonKey,
     {
       auth: {
         flowType: 'pkce',
