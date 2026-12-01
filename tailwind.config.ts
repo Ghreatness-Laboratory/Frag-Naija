@@ -13,11 +13,13 @@ const config: Config = {
       colors: {
         "fn-black":   "rgb(var(--fn-black)   / <alpha-value>)",
         "fn-dark":    "rgb(var(--fn-dark)    / <alpha-value>)",
+        "fn-header":  "rgb(var(--fn-header)  / <alpha-value>)",
         "fn-card":    "rgb(var(--fn-card)    / <alpha-value>)",
         "fn-card2":   "rgb(var(--fn-card2)   / <alpha-value>)",
         "fn-green":   "rgb(var(--fn-green)   / <alpha-value>)",
         "fn-gdim":    "rgb(var(--fn-gdim)    / <alpha-value>)",
         "fn-gborder": "rgb(var(--fn-gborder) / <alpha-value>)",
+        "fn-bborder": "rgb(var(--fn-bborder) / <alpha-value>)",
         "fn-yellow":  "rgb(var(--fn-yellow)  / <alpha-value>)",
         "fn-amber":   "rgb(var(--fn-amber)   / <alpha-value>)",
         "fn-red":     "rgb(var(--fn-red)     / <alpha-value>)",

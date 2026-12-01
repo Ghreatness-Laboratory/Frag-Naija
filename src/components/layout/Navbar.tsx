@@ -27,12 +27,13 @@ function ThemeToggle({ className = "" }: { className?: string }) {
   const { theme, toggle } = useTheme();
   return (
     <button
+      type="button"
       onClick={toggle}
       title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      aria-label="Toggle theme"
-      className={`w-8 h-8 flex items-center justify-center border border-fn-gborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 rounded-sm transition-all ${className}`}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      className={`w-11 h-11 flex shrink-0 items-center justify-center border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 rounded-[4px] transition-all ${className}`}
     >
-      {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
+      {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </button>
   );
 }
@@ -100,24 +101,29 @@ export default function Navbar() {
   return (
     <>
       <DisclaimerModal />
-      <nav className="fixed left-0 right-0 top-0 z-50 flex min-h-14 items-center border-b border-fn-gborder bg-fn-dark px-3 sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(3.5rem + env(safe-area-inset-top))' }}>
+      <nav className="fixed left-0 right-0 top-0 z-50 flex min-h-16 items-center gap-2 border-b border-fn-gborder bg-fn-header px-4 sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(4rem + env(safe-area-inset-top))' }}>
         {/* Logo */}
         <Link
           href="/"
           aria-label="FragNaija Home"
-          className="flex shrink-0 items-center border-0 outline-none ring-0 focus:outline-none focus-visible:outline-none sm:mr-6"
+          className="flex shrink-0 items-center border-0 outline-none ring-0 focus:outline-none focus-visible:outline-none sm:mr-4"
         >
-          <span className="relative flex h-9 w-16 items-center justify-center overflow-hidden rounded-sm bg-[#0a0a0a]">
-            <Image
-              src="/assets/aistudio/image_e9725181.png"
-              alt="FragNaija"
-              width={970}
-              height={1080}
-              priority
-              referrerPolicy="no-referrer"
-              className="h-full w-full scale-110 object-cover object-center"
-            />
-          </span>
+          <Image
+            src="/icons/fn-logo-dark.svg"
+            alt="FragNaija"
+            width={53}
+            height={32}
+            priority
+            className="fn-logo-dark h-8 w-auto"
+          />
+          <Image
+            src="/icons/fn-logo-light.svg"
+            alt="FragNaija"
+            width={53}
+            height={32}
+            priority
+            className="fn-logo-light h-8 w-auto"
+          />
         </Link>
 
         {/* Game switcher — desktop */}
@@ -143,10 +149,10 @@ export default function Navbar() {
         </div>
 
         {/* Desktop: actions */}
-        <div className="hidden lg:flex items-center gap-3 ml-auto">
+        <div className="hidden lg:flex items-center gap-2 ml-auto">
           <Link
             href="/wager"
-            className={`px-3 py-1.5 text-[10px] font-bold tracking-[0.15em] uppercase transition-all rounded-sm ${
+            className={`px-3 py-1.5 text-[10px] font-bold tracking-[0.15em] uppercase transition-all rounded-[4px] ${
               path === "/wager"
                 ? "text-fn-yellow bg-fn-yellow/10 border border-fn-yellow/30"
                 : "text-fn-amber hover:text-fn-yellow hover:bg-fn-yellow/10 border border-transparent"
@@ -158,18 +164,18 @@ export default function Navbar() {
           <Link
             href="/gaming-alerts"
             aria-label="Open FragNaija Gaming Alerts"
-            className={`relative flex h-8 w-8 items-center justify-center border rounded-sm transition-all ${
+            className={`relative flex h-11 w-11 shrink-0 items-center justify-center border rounded-[4px] transition-all ${
               path === "/gaming-alerts"
                 ? "border-fn-green/40 bg-fn-green/10 text-fn-green"
-                : "border-fn-gborder text-fn-muted hover:border-fn-green/50 hover:text-fn-green"
+                : "border-fn-bborder text-fn-muted hover:border-fn-green/50 hover:text-fn-green"
             }`}
           >
-            <Bell size={13} />
-            {unreadCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-fn-black bg-fn-red px-1 text-[8px] font-black leading-none text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+            <Bell size={16} />
+            {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-fn-black bg-fn-red px-1 text-[8px] font-black leading-none text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
           </Link>
 
           {!user && (
-            <Link href="/login" className="inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap border border-fn-green bg-fn-green px-3 py-1.5 text-[10px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
+            <Link href="/login" className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] border border-fn-green bg-fn-green px-3.5 text-[10px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
               Login
             </Link>
           )}
@@ -221,29 +227,44 @@ export default function Navbar() {
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleLogout}
                 title="Logout"
-                className="w-8 h-8 flex items-center justify-center border border-fn-gborder text-fn-muted hover:text-fn-red hover:border-fn-red/50 rounded-sm transition-all"
+                aria-label="Log out"
+                className="w-11 h-11 flex shrink-0 items-center justify-center border border-fn-bborder text-fn-muted hover:text-fn-red hover:border-fn-red/50 rounded-[4px] transition-all"
               >
-                <LogOut size={13} />
+                <LogOut size={15} />
               </button>
             </div>
           )}
         </div>
 
         {/* Mobile: actions */}
-        <div className="flex items-center gap-1.5 ml-auto lg:hidden">
+        <div className="flex items-center gap-2 ml-auto lg:hidden">
           <ThemeToggle />
-          <Link href="/gaming-alerts" aria-label="Open FragNaija Gaming Alerts" className="relative flex h-8 w-8 items-center justify-center border border-fn-gborder text-fn-muted hover:text-fn-green"><Bell size={14} />{unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fn-red px-1 text-[8px] font-black text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
+          <Link
+            href="/gaming-alerts"
+            aria-label="Open FragNaija Gaming Alerts"
+            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border transition-all ${
+              path === "/gaming-alerts"
+                ? "border-fn-green/40 bg-fn-green/10 text-fn-green"
+                : "border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50"
+            }`}
+          >
+            <Bell size={16} />
+            {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-fn-black bg-fn-red px-1 text-[8px] font-black leading-none text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          </Link>
           {!user && (
-            <Link href="/login" className="inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap border border-fn-green bg-fn-green px-2.5 py-1 text-[9px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
+            <Link href="/login" className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] border border-fn-green bg-fn-green px-3 text-[10px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
               Login
             </Link>
           )}
           <button
+            type="button"
             onClick={() => setOpen(!open)}
-            className="p-1.5 text-fn-muted hover:text-fn-green transition-colors"
-            aria-label="Toggle menu"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 transition-all"
+            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={open}
           >
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -257,7 +278,7 @@ export default function Navbar() {
           onClick={() => setOpen(false)}
         >
           <div
-            className="absolute right-0 bottom-0 w-72 bg-fn-dark border-l border-fn-gborder flex flex-col animate-slide-u" style={{ top: 'calc(3.5rem + env(safe-area-inset-top))' }}
+            className="absolute right-0 bottom-0 w-72 bg-fn-header border-l border-fn-gborder flex flex-col animate-slide-u" style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-fn-gborder">

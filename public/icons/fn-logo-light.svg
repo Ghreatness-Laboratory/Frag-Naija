@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106 64" fill="none" role="img" aria-label="FragNaija">
+  <defs>
+    <linearGradient id="fn-light-metal" x1="0" y1="6" x2="100" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#101711" />
+      <stop offset="65%" stop-color="#1D2E23" />
+      <stop offset="100%" stop-color="#2D4636" />
+    </linearGradient>
+    <linearGradient id="fn-light-bevel" x1="0" y1="20" x2="100" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#007A3B" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#005227" stop-opacity="0.9" />
+    </linearGradient>
+  </defs>
+  <!-- Subtle emerald bevel depth -->
+  <g transform="translate(0, 3)" fill="url(#fn-light-bevel)">
+    <path d="M22 6H64L59 17H18L22 6Z" />
+    <path d="M16.5 21H32L28.5 30H50L44.5 41H24L17.5 58H3.5L16.5 21Z" />
+    <path d="M26 58L45 6H57L74 34L86 6H100L81 58H69L52 28L41 58H26Z" />
+  </g>
+  <!-- FN Monogram -->
+  <g fill="url(#fn-light-metal)">
+    <path d="M22 6H64L59 17H18L22 6Z" />
+    <path d="M16.5 21H32L28.5 30H50L44.5 41H24L17.5 58H3.5L16.5 21Z" />
+    <path d="M26 58L45 6H57L74 34L86 6H100L81 58H69L52 28L41 58H26Z" />
+  </g>
+</svg>

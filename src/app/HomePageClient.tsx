@@ -456,7 +456,6 @@ export default function HomePage() {
   const router = useRouter();
   const { selectedGame } = useGame();
   const { user, loading: authLoading } = useAuthGate();
-  const [ticker, setTicker]       = useState(0);
   const [allAthletes, setAllAthletes] = useState<Athlete[]>([]);
   const [featuredAthletes, setFeaturedAthletes] = useState<FeaturedAthleteItem[]>([]);
   const [wagers, setWagers]       = useState<Wager[]>([]);
@@ -492,11 +491,6 @@ export default function HomePage() {
     }
     router.push(athletePath);
   };
-
-  useEffect(() => {
-    const t = setInterval(() => setTicker((p) => (p + 1) % tickerItems.length), 4000);
-    return () => clearInterval(t);
-  }, [tickerItems.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -611,79 +605,100 @@ export default function HomePage() {
         requiresLogin={!authLoading && !user}
       />
       {/* Live ticker */}
-      <div className="border-b border-fn-gborder px-4 py-1.5 flex items-center gap-3 overflow-hidden"
-        style={{ background: `${primary}08` }}
+      <div
+        className="flex h-11 items-center overflow-hidden border-b border-fn-gborder px-4 sm:px-8 lg:px-12"
+        style={{ backgroundColor: `color-mix(in srgb, ${primary} 6%, rgb(var(--fn-black)))` }}
       >
-        <span className="text-[8px] font-bold tracking-widest uppercase flex-shrink-0 flex items-center gap-1.5"
-          style={{ color: primary }}>
-          <span className="w-1.5 h-1.5 rounded-full animate-pulse inline-block" style={{ background: primary }} />
-          <Radio size={9} /> LIVE FEED
+        <span
+          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest"
+          style={{ color: primary }}
+        >
+          <span className="inline-block h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: primary }} />
+          <Radio size={10} /> LIVE FEED
         </span>
-        <div className="overflow-hidden flex-1">
-          <motion.span
-            className="inline-block text-[9px] text-fn-text tracking-wider"
-            key={ticker}
-            initial={reduceMotion ? false : { opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.25 }}
-          >
-            {tickerItems[ticker]}
-          </motion.span>
+        <span aria-hidden className="mx-3 h-5 w-px shrink-0 bg-fn-gborder" />
+        <div className="fn-marquee-viewport min-w-0 flex-1 overflow-hidden">
+          <div className="fn-marquee-track">
+            <div className="flex shrink-0 items-center whitespace-nowrap">
+              {tickerItems.map((item, idx) => (
+                <span key={`a-${idx}`} className="inline-flex items-center whitespace-nowrap text-[11px] font-medium tracking-wider text-fn-text">
+                  <span>{item}</span>
+                  <span aria-hidden className="mx-4 text-fn-muted">•</span>
+                </span>
+              ))}
+            </div>
+            <div aria-hidden="true" className="fn-marquee-duplicate flex shrink-0 items-center whitespace-nowrap">
+              {tickerItems.map((item, idx) => (
+                <span key={`b-${idx}`} className="inline-flex items-center whitespace-nowrap text-[11px] font-medium tracking-wider text-fn-text">
+                  <span>{item}</span>
+                  <span aria-hidden className="mx-4 text-fn-muted">•</span>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
         {isFF && (
-          <Flame size={11} style={{ color: primary }} className="flex-shrink-0" />
+          <Flame size={11} style={{ color: primary }} className="ml-3 shrink-0" />
         )}
       </div>
 
       {/* Hero */}
       <section
-        className="relative min-h-[85vh] flex flex-col justify-center px-4 sm:px-8 lg:px-12 bg-grid-fn bg-grid overflow-hidden"
-        style={{ background: `linear-gradient(135deg, ${primary}06 0%, rgb(var(--fn-black)) 55%)` }}
+        className="relative min-h-[85vh] flex flex-col justify-center overflow-hidden px-4 pt-8 pb-10 sm:px-8 sm:pt-12 lg:px-12"
+        style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${primary} 5%, rgb(var(--fn-black))) 0%, rgb(var(--fn-black)) 55%)` }}
       >
-        {/* Corner accents */}
-        <div className="absolute top-8 left-4 w-16 h-16 border-l-2 border-t-2 pointer-events-none"
-          style={{ borderColor: `${primary}30` }} />
-        <div className="absolute bottom-8 right-4 w-16 h-16 border-r-2 border-b-2 pointer-events-none"
-          style={{ borderColor: `${primary}30` }} />
         {/* Glow orb */}
-        <div className="absolute top-0 right-0 w-96 h-96 rounded-full pointer-events-none"
-          style={{ background: `radial-gradient(circle, ${primary}08 0%, transparent 70%)` }} />
-        <div className="fn-scanlines absolute inset-0 pointer-events-none opacity-30" />
+        <div
+          className="absolute top-0 right-0 w-96 h-96 rounded-full pointer-events-none"
+          style={{ background: `radial-gradient(circle, color-mix(in srgb, ${primary} 8%, transparent) 0%, transparent 70%)` }}
+        />
         <motion.div
           aria-hidden
           className="absolute right-6 top-24 hidden h-48 w-48 rounded-full border lg:block"
-          style={{ borderColor: `${primary}22` }}
+          style={{ borderColor: `color-mix(in srgb, ${primary} 20%, transparent)` }}
           animate={reduceMotion ? undefined : { rotate: 360 }}
           transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
         >
-          <Crosshair className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" size={72} style={{ color: `${primary}55` }} />
+          <Crosshair className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" size={72} style={{ color: `color-mix(in srgb, ${primary} 35%, transparent)` }} />
         </motion.div>
 
-        <motion.div initial="hidden" animate="visible" variants={reveal} transition={{ duration: 0.55 }} className="max-w-4xl relative">
+        <motion.div
+          initial={reduceMotion ? false : "hidden"}
+          animate="visible"
+          variants={reveal}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="max-w-4xl relative"
+        >
           <p className="fn-label mb-3 flex items-center gap-2">
             <Gamepad2 size={12} style={{ color: primary }} />
             {heroEyebrow}
           </p>
-          <motion.h1 variants={reveal} className="font-display font-black uppercase leading-none mb-6">
+          <h1 className="font-display font-black uppercase leading-none mb-6">
             <span className="block text-[14vw] sm:text-[10vw] lg:text-9xl text-fn-text tracking-tight">{headlineFirst}</span>
-            <span className="block text-[14vw] sm:text-[10vw] lg:text-9xl tracking-tight"
-              style={{ color: primary, textShadow: `0 0 40px ${primary}40` }}>
+            <span
+              className="block text-[14vw] sm:text-[10vw] lg:text-9xl tracking-tight"
+              style={{ color: primary, textShadow: `0 0 36px color-mix(in srgb, ${primary} 28%, transparent)` }}
+            >
               {headlineRest.join(" ") || "NAIJA"}
             </span>
-          </motion.h1>
+          </h1>
           {/* Active game badge */}
-          <motion.div variants={reveal} className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2">
             {isFF && <Flame size={12} style={{ color: primary }} />}
             <span
-              className="electric-live inline-flex items-center gap-1.5 text-[9px] font-bold px-3 py-1 tracking-widest uppercase border rounded-sm"
-              style={{ background: `${primary}15`, color: primary, borderColor: `${primary}40` }}
+              className="electric-live inline-flex items-center gap-1.5 text-[9px] font-bold px-3 py-1 tracking-widest uppercase border rounded-[4px]"
+              style={{
+                background: `color-mix(in srgb, ${primary} 12%, transparent)`,
+                color: primary,
+                borderColor: `color-mix(in srgb, ${primary} 35%, transparent)`,
+              }}
             >
               <span className="live-dot !h-1.5 !w-1.5" /> {selectedGame ? `${selectedGame.shortName.toUpperCase()} DASHBOARD` : 'ALL GAMES DASHBOARD'}
             </span>
-          </motion.div>
-          <motion.p variants={reveal} className="text-fn-text text-xs sm:text-sm tracking-wider max-w-lg mb-8 leading-relaxed">
+          </div>
+          <p className="mt-8 text-fn-text text-xs sm:text-sm tracking-wider max-w-lg mb-8 leading-relaxed">
             {tagline}
-          </motion.p>
+          </p>
           <motion.div variants={reveal} className="flex flex-wrap gap-3">
             <Link href="/tournaments"
               className="inline-flex items-center gap-2 text-[11px] px-4 py-2.5 rounded-sm font-bold tracking-widest uppercase transition-all"
@@ -694,9 +709,9 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setIsScoutPromptOpen(true)}
-              className="electric-button group inline-flex items-center gap-2 text-[11px] px-4 py-2.5 rounded-sm font-bold tracking-widest uppercase border transition-all"
-              style={{ borderColor: `${primary}40`, color: primary }}
-              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = `${primary}15`)}
+              className="electric-button group inline-flex items-center gap-2 text-[11px] px-4 py-2.5 rounded-[4px] font-bold tracking-widest uppercase border border-fn-bborder transition-all"
+              style={{ borderColor: `color-mix(in srgb, ${primary} 45%, transparent)`, color: primary }}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.background = `color-mix(in srgb, ${primary} 12%, transparent)`)}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.background = 'transparent')}
             >
               <Crosshair size={13} /> SCOUT ATHLETES <ChevronRight size={13} />

@@ -21,7 +21,7 @@ const chakraPetch = Chakra_Petch({ subsets: ["latin"], weight: ["400", "500", "6
 const rajdhani = Rajdhani({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-rajdhani", display: "swap" });
 const exo2 = Exo_2({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-exo2", display: "swap" });
 const orbitron = Orbitron({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-orbitron", display: "swap" });
-const oxanium = Oxanium({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-oxanium", display: "swap" });
+const oxanium = Oxanium({ subsets: ["latin"], variable: "--font-oxanium", display: "swap" });
 const sairaCondensed = Saira_Condensed({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-saira-condensed", display: "swap" });
 const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono", display: "swap" });
 const fontVariables = [chakraPetch, rajdhani, exo2, orbitron, oxanium, sairaCondensed, spaceMono].map((font) => font.variable).join(" ");
@@ -119,7 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <GameAccessGate>
                   <NotificationsProvider>
                     <Navbar />
-                    <div className="flex min-h-screen" style={{ paddingTop: 'calc(3.5rem + env(safe-area-inset-top))' }}>
+                    <div className="flex min-h-screen" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))' }}>
                       <main className="flex-1 overflow-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
                         {children}
                       </main>

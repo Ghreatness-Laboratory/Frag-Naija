@@ -119,50 +119,66 @@ p, .text-xs, .text-sm {
 /* ─── DARK MODE (default) ──────────────────────────────────────────────────── */
 /* Values are space-separated R G B — used with rgb(var(--x) / alpha) in Tailwind */
 :root, html, html.dark {
-  --fn-black:   8 10 7;
-  --fn-dark:    8 10 7;
+  --fn-black:   8 11 8;
+  --fn-dark:    8 11 8;
+  --fn-header:  8 11 8;
   --fn-card:    14 19 12;
   --fn-card2:   14 19 12;
-  --fn-green:   77 255 110;
+  --fn-green:   77 255 112;
   --fn-gdim:    31 92 43;
-  --fn-gborder: 33 49 33;
+  --fn-gborder: 31 51 38;
+  --fn-bborder: 46 74 55;
   --fn-yellow:  224 168 63;
   --fn-amber:   224 168 63;
   --fn-red:     255 90 60;
   --fn-pink:    255 90 60;
-  --fn-muted:   101 115 95;
+  --fn-muted:   169 183 169;
   --fn-text:    238 243 234;
-  --background: #080a07;
-  --foreground: #eef3ea;
+  --background: #080B08;
+  --foreground: #EEF3EA;
   /* Hero gradient */
   --hero-from: #0d2010;
-  --hero-to:   #040904;
+  --hero-to:   #080B08;
   /* Scrollbar */
-  --scroll-thumb: #1a3a1a;
+  --scroll-thumb: #1F3326;
   color-scheme: dark;
 }
 
 /* ─── LIGHT MODE ─────────────────────────────────────────────────────────────*/
 html.light {
-  --fn-black:   247 250 248;
-  --fn-dark:    233 241 236;
+  --fn-black:   248 250 249;
+  --fn-dark:    232 241 236;
+  --fn-header:  232 241 236;
   --fn-card:    255 255 255;
   --fn-card2:   240 247 243;
-  --fn-green:   0 130 64;
-  --fn-gdim:    0 104 51;
-  --fn-gborder: 184 207 193;
+  --fn-green:   0 122 59;
+  --fn-gdim:    0 98 47;
+  --fn-gborder: 188 207 196;
+  --fn-bborder: 169 192 178;
   --fn-yellow:  151 99 16;
   --fn-amber:   139 88 14;
   --fn-red:     185 28 28;
   --fn-pink:    190 24 93;
-  --fn-muted:   78 102 88;
-  --fn-text:    18 31 24;
-  --background: #f7faf8;
-  --foreground: #121f18;
+  --fn-muted:   63 88 74;
+  --fn-text:    16 23 17;
+  --background: #F8FAF9;
+  --foreground: #101711;
   --hero-from: #dff1df;
-  --hero-to:   #f7faf7;
-  --scroll-thumb: #b7d4b7;
+  --hero-to:   #F8FAF9;
+  --scroll-thumb: #BCCFC4;
   color-scheme: light;
+}
+
+/* ─── HEADER LOGO THEME SWAP ──────────────────────────────────────────────── */
+html.dark .fn-logo-light,
+:root:not(.light) .fn-logo-light {
+  display: none;
+}
+html.light .fn-logo-dark {
+  display: none;
+}
+html.light .fn-logo-light {
+  display: block;
 }
 
 
@@ -282,8 +298,37 @@ button, a, input { transition: background-color 0.2s ease, border-color 0.2s eas
   to { transform: translateY(20px); }
 }
 
+@keyframes fnMarquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.fn-marquee-track {
+  display: flex;
+  width: max-content;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: fnMarquee 28s linear infinite;
+}
+
+.fn-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fn-scanlines { animation: none; }
+  .fn-marquee-track {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+  }
+  .fn-marquee-viewport {
+    overflow-x: auto;
+  }
+  .fn-marquee-duplicate {
+    display: none;
+  }
 }
 
 /* ─── UTILITY LAYER ──────────────────────────────────────────────────────────*/
