@@ -23,15 +23,18 @@ const navLinks = [
   { label: "Highlights",      href: "/highlights" },
 ];
 
-function ThemeToggle({ className = "" }: { className?: string }) {
+function ThemeToggle({ className = "", compactMobile = false }: { className?: string; compactMobile?: boolean }) {
   const { theme, toggle } = useTheme();
+  const hitClasses = compactMobile
+    ? "relative h-9 w-9 after:absolute after:-inset-1 after:content-[''] lg:h-11 lg:w-11 lg:after:hidden"
+    : "h-11 w-11";
   return (
     <button
       type="button"
       onClick={toggle}
       title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className={`w-11 h-11 flex shrink-0 items-center justify-center border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 rounded-[4px] transition-all ${className}`}
+      className={`${hitClasses} flex shrink-0 items-center justify-center border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 rounded-[4px] transition-all ${className}`}
     >
       {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </button>
@@ -101,7 +104,7 @@ export default function Navbar() {
   return (
     <>
       <DisclaimerModal />
-      <nav className="fixed left-0 right-0 top-0 z-50 flex min-h-16 items-center gap-2 border-b border-fn-gborder bg-fn-header px-4 sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(4rem + env(safe-area-inset-top))' }}>
+      <nav className="fixed left-0 right-0 top-0 z-50 flex min-h-14 lg:min-h-16 items-center gap-2 border-b border-fn-gborder bg-fn-header px-4 sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(var(--fn-nav-h) + env(safe-area-inset-top))' }}>
         {/* Logo */}
         <Link
           href="/"
@@ -114,7 +117,7 @@ export default function Navbar() {
             width={53}
             height={32}
             priority
-            className="fn-logo-dark h-8 w-auto"
+            className="fn-logo-dark h-[26px] lg:h-8 w-auto"
           />
           <Image
             src="/icons/fn-logo-light.svg"
@@ -122,7 +125,7 @@ export default function Navbar() {
             width={53}
             height={32}
             priority
-            className="fn-logo-light h-8 w-auto"
+            className="fn-logo-light h-[26px] lg:h-8 w-auto"
           />
         </Link>
 
@@ -241,11 +244,11 @@ export default function Navbar() {
 
         {/* Mobile: actions */}
         <div className="flex items-center gap-2 ml-auto lg:hidden">
-          <ThemeToggle />
+          <ThemeToggle compactMobile />
           <Link
             href="/gaming-alerts"
             aria-label="Open FragNaija Gaming Alerts"
-            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border transition-all ${
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border transition-all after:absolute after:-inset-1 after:content-[''] lg:h-11 lg:w-11 lg:after:hidden ${
               path === "/gaming-alerts"
                 ? "border-fn-green/40 bg-fn-green/10 text-fn-green"
                 : "border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50"
@@ -255,18 +258,18 @@ export default function Navbar() {
             {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-fn-black bg-fn-red px-1 text-[8px] font-black leading-none text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
           </Link>
           {!user && (
-            <Link href="/login" className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] border border-fn-green bg-fn-green px-3 text-[10px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
+            <Link href="/login" className="relative inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[4px] border border-fn-green bg-fn-green px-3 text-[10px] font-black uppercase leading-none tracking-widest text-fn-black hover:bg-fn-gdim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] lg:h-11 lg:after:hidden">
               Login
             </Link>
           )}
           <button
             type="button"
             onClick={() => setOpen(!open)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 transition-all"
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-fn-bborder text-fn-muted hover:text-fn-green hover:border-fn-green/50 transition-all after:absolute after:-inset-1 after:content-[''] lg:h-11 lg:w-11 lg:after:hidden"
             aria-label={open ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={open}
           >
-            {open ? <X size={18} /> : <Menu size={18} />}
+            {open ? <X size={16} /> : <Menu size={16} />}
           </button>
         </div>
       </nav>
@@ -278,7 +281,7 @@ export default function Navbar() {
           onClick={() => setOpen(false)}
         >
           <div
-            className="absolute right-0 bottom-0 w-72 bg-fn-header border-l border-fn-gborder flex flex-col animate-slide-u" style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}
+            className="absolute right-0 bottom-0 w-72 bg-fn-header border-l border-fn-gborder flex flex-col animate-slide-u" style={{ top: 'calc(var(--fn-nav-h) + env(safe-area-inset-top))' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-fn-gborder">

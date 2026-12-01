@@ -119,20 +119,21 @@ p, .text-xs, .text-sm {
 /* ─── DARK MODE (default) ──────────────────────────────────────────────────── */
 /* Values are space-separated R G B — used with rgb(var(--x) / alpha) in Tailwind */
 :root, html, html.dark {
+  --fn-nav-h:   3.5rem;
   --fn-black:   8 11 8;
   --fn-dark:    8 11 8;
   --fn-header:  8 11 8;
-  --fn-card:    15 20 12;
-  --fn-card2:   15 20 12;
+  --fn-card:    14 19 12;
+  --fn-card2:   14 19 12;
   --fn-green:   77 255 112;
   --fn-gdim:    31 92 43;
   --fn-gborder: 31 51 38;
   --fn-bborder: 46 74 55;
-  --fn-cborder: 46 74 55;
+  --fn-cborder: 31 51 38;
   --fn-yellow:  224 168 63;
   --fn-amber:   224 168 63;
-  --fn-red:     255 122 99;
-  --fn-pink:    255 122 99;
+  --fn-red:     255 90 60;
+  --fn-pink:    255 90 60;
   --fn-muted:   169 183 169;
   --fn-text:    238 243 234;
   --background: #080B08;
@@ -143,6 +144,12 @@ p, .text-xs, .text-sm {
   /* Scrollbar */
   --scroll-thumb: #1F3326;
   color-scheme: dark;
+}
+
+@media (min-width: 1024px) {
+  :root, html, html.dark, html.light {
+    --fn-nav-h: 4rem;
+  }
 }
 
 /* ─── LIGHT MODE ─────────────────────────────────────────────────────────────*/
@@ -159,7 +166,7 @@ html.light {
   --fn-cborder: 188 207 196;
   --fn-yellow:  151 99 16;
   --fn-amber:   139 88 14;
-  --fn-red:     179 48 27;
+  --fn-red:     185 28 28;
   --fn-pink:    190 24 93;
   --fn-muted:   63 88 74;
   --fn-text:    16 23 17;

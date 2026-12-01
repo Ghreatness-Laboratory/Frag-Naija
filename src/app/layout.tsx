@@ -119,7 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <GameAccessGate>
                   <NotificationsProvider>
                     <Navbar />
-                    <div className="flex min-h-screen" style={{ paddingTop: 'calc(4rem + env(safe-area-inset-top))' }}>
+                    <div className="flex min-h-screen" style={{ paddingTop: 'calc(var(--fn-nav-h) + env(safe-area-inset-top))' }}>
                       <main className="flex-1 overflow-hidden pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
                         {children}
                       </main>
