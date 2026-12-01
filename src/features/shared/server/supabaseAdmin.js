@@ -54,12 +54,12 @@ const MOCK_ATHLETES = [
 ];
 
 const MOCK_TOURNAMENTS = [
-  { id: 'tourn-1', name: 'National Esports Championship 2026', start_date: '2026-06-01', end_date: '2026-06-20', status: 'Upcoming', game: 'PUBG Mobile', game_slug: 'pubg-mobile', prize_pool: 25000000, currency: 'NGN' },
-  { id: 'tourn-2', name: 'Lagos Pro Clan Wars', start_date: '2026-05-15', end_date: '2026-05-30', status: 'Live', game: 'COD Mobile', game_slug: 'cod-mobile', prize_pool: 15000000, currency: 'NGN' },
+  { id: 'tourn-1', name: 'National Esports Championship 2027', start_date: '2027-06-01', end_date: '2027-06-20', status: 'Upcoming', game: 'PUBG Mobile', game_slug: 'pubg-mobile', prize_pool: 25000000, currency: 'NGN' },
+  { id: 'tourn-2', name: 'Lagos Pro Clan Wars', start_date: '2026-11-15', end_date: '2027-01-30', status: 'Live', game: 'COD Mobile', game_slug: 'cod-mobile', prize_pool: 15000000, currency: 'NGN' },
 ];
 
 const MOCK_WAGERS = [
-  { id: 'wager-1', question: 'Will Athlegame secure Victory in Clan Wars Game 1?', subtitle: 'PUBG Mobile Pro Match', match_name: 'Athlegame vs Naija Force', game_slug: 'pubg-mobile', yes_odds: 1.85, no_odds: 2.10, yes_price: 52, no_price: 48, pool_total: 850000, hot: true, status: 'Active', closes_at: '2026-11-20T20:00:00Z', featured_on_home: true, type: 'binary' },
+  { id: 'wager-1', question: 'Will Athlegame secure Victory in Clan Wars Game 1?', subtitle: 'PUBG Mobile Pro Match', match_name: 'Athlegame vs Naija Force', game_slug: 'pubg-mobile', yes_odds: 1.85, no_odds: 2.10, yes_price: 52, no_price: 48, pool_total: 850000, hot: true, status: 'Active', closes_at: '2027-11-20T20:00:00Z', featured_on_home: true, type: 'binary' },
 ];
 
 const MOCK_TRANSFERS = [
@@ -67,8 +67,8 @@ const MOCK_TRANSFERS = [
 ];
 
 const MOCK_SHOP = [
-  { id: 'shop-1', name: 'FragNaija Pro Elite Jersey 2026', price: 18500, currency: 'NGN', image_url: null, category: 'Apparel', status: 'In Stock' },
-  { id: 'shop-2', name: 'Tactical Esports Sleeve', price: 6500, currency: 'NGN', image_url: null, category: 'Accessories', status: 'In Stock' },
+  { id: 'shop-1', name: 'FragNaija Pro Elite Jersey 2026', price: 18500, currency: 'NGN', image_url: null, category: 'Apparel', status: 'Published', created_at: '2026-11-01T10:00:00Z' },
+  { id: 'shop-2', name: 'Tactical Esports Sleeve', price: 6500, currency: 'NGN', image_url: null, category: 'Accessories', status: 'Published', created_at: '2026-11-15T10:00:00Z' },
 ];
 
 const MOCK_FANTASY_SETTINGS = [
@@ -112,6 +112,22 @@ const MOCK_TABLES = {
   homepage_settings: [{ id: 'default', hero_headline: 'FRAG NAIJA', show_athletes: 'true', show_teams: 'true', show_shop: 'true' }],
   company_profile: [{ id: 'default', company_name: 'Ghreatness Laboratory', headline: 'Meet the Creators of FragNaija' }],
 };
+
+function compareMockValues(a, b) {
+  const na = Number(a);
+  const nb = Number(b);
+  if (Number.isFinite(na) && Number.isFinite(nb) && a !== '' && b !== '' && a !== null && b !== null) {
+    return na === nb ? 0 : (na > nb ? 1 : -1);
+  }
+  const da = Date.parse(String(a ?? ''));
+  const db = Date.parse(String(b ?? ''));
+  if (Number.isFinite(da) && Number.isFinite(db)) {
+    return da === db ? 0 : (da > db ? 1 : -1);
+  }
+  const sa = String(a ?? '');
+  const sb = String(b ?? '');
+  return sa === sb ? 0 : (sa > sb ? 1 : -1);
+}
 
 function getMockTableData(table) {
   if (!MOCK_TABLES[table]) {
@@ -205,19 +221,19 @@ function createMockClient() {
           return builder;
         },
         gt: (col, val) => {
-          workingSet = workingSet.filter((row) => Number(row[col]) > Number(val));
+          workingSet = workingSet.filter((row) => compareMockValues(row[col], val) > 0);
           return builder;
         },
         gte: (col, val) => {
-          workingSet = workingSet.filter((row) => Number(row[col]) >= Number(val));
+          workingSet = workingSet.filter((row) => compareMockValues(row[col], val) >= 0);
           return builder;
         },
         lt: (col, val) => {
-          workingSet = workingSet.filter((row) => Number(row[col]) < Number(val));
+          workingSet = workingSet.filter((row) => compareMockValues(row[col], val) < 0);
           return builder;
         },
         lte: (col, val) => {
-          workingSet = workingSet.filter((row) => Number(row[col]) <= Number(val));
+          workingSet = workingSet.filter((row) => compareMockValues(row[col], val) <= 0);
           return builder;
         },
         in: (col, vals) => {
@@ -238,12 +254,17 @@ function createMockClient() {
         range: () => builder,
         order: (col, opts = {}) => {
           const asc = opts?.ascending !== false;
+          const nullsFirst = opts?.nullsFirst ?? asc;
           workingSet.sort((a, b) => {
             const va = a[col];
             const vb = b[col];
-            if (va === vb) return 0;
-            if (asc) return va > vb ? 1 : -1;
-            return va < vb ? 1 : -1;
+            const aNull = va === null || va === undefined;
+            const bNull = vb === null || vb === undefined;
+            if (aNull && bNull) return 0;
+            if (aNull) return nullsFirst ? -1 : 1;
+            if (bNull) return nullsFirst ? 1 : -1;
+            const cmp = compareMockValues(va, vb);
+            return asc ? cmp : -cmp;
           });
           return builder;
         },

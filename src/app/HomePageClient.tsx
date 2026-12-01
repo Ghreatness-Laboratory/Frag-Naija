@@ -7,7 +7,6 @@ import { Trophy, Users, Award, Zap, ChevronRight, TrendingUp, Clock, Flame, Game
 import PlayerCardTemplate from "@/components/athletes/PlayerCardTemplate";
 import { athleteStatusTone, combatAttributes } from "@/lib/athlete-display";
 import { GAMES } from "@/lib/games";
-import { GAME_CONTENT } from "@/lib/game-content";
 import { useGame } from "@/context/GameContext";
 import { useAuthGate } from "@/components/common/LoginGate";
 import StakeholderCard, { type Stakeholder } from "@/components/common/StakeholderCard";
@@ -331,7 +330,7 @@ function WagerPreviewCard({ wager, primary }: { wager: Wager; primary: string })
         .sort((a, b) => b.odds - a.odds || a.label.localeCompare(b.label))
       : [];
   })();
-  const isOptionWager = (wager.type === 'player_pick' || wager.type === 'team_pick') && pickOptions.length > 0;
+  const isOptionWager = pickOptions.length > 0;
   const visiblePickOptions = pickOptions.slice(0, 3);
   const hiddenPickOptionCount = pickOptions.length - visiblePickOptions.length;
   const closesIn = () => {
@@ -531,33 +530,6 @@ export default function HomePage() {
   }, []);
 
   const featuredTeamIds = useMemo(() => parseFeaturedIds(homepageSettings.featured_team_ids), [homepageSettings.featured_team_ids]);
-  const fallbackAthletes = useMemo(() => (
-    selectedGame
-      ? (GAME_CONTENT[selectedGame.slug]?.athletes ?? [])
-      : Object.values(GAME_CONTENT).flatMap((content) => content.athletes)
-  ).map((athlete) => ({ ...athlete, rating: athlete.overall_rating })), [selectedGame]);
-  const fallbackTeamCards: Team[] = useMemo(() => {
-    const fallbackTeams = selectedGame
-      ? (GAME_CONTENT[selectedGame.slug]?.teams ?? [])
-      : Object.values(GAME_CONTENT).flatMap((content) => content.teams);
-
-    return fallbackTeams.map((team) => ({
-      id: team.id,
-      name: team.name,
-      logo_url: team.logo_url,
-      region: team.region,
-      rank: team.rank,
-      points: 0,
-      gold_count: 0,
-      silver_count: 0,
-      bronze_count: 0,
-      kills: team.kills,
-      strength: team.strength,
-      game_slug: team.game_slug,
-    }));
-  }, [selectedGame]);
-  const athleteSource = allAthletes.length ? allAthletes : fallbackAthletes;
-  const teamSource = allTeams.length || featuredTeamIds.length ? allTeams : fallbackTeamCards;
   const gameAthletes: FeaturedAthleteItem[] = useMemo(() => {
     return selectedGame
       ? featuredAthletes.filter((item) => item.athlete?.game_slug === selectedGame.slug)
@@ -565,12 +537,12 @@ export default function HomePage() {
   }, [featuredAthletes, selectedGame]);
   const iconAthletes: Athlete[] = useMemo(() => {
     if (!user) return [];
-    const icons = (athleteSource as Athlete[]).filter((athlete) => Boolean(athlete.is_icon));
+    const icons = allAthletes.filter((athlete) => Boolean(athlete.is_icon));
     return selectedGame ? icons.filter((athlete) => athlete.game_slug === selectedGame.slug).slice(0, 6) : icons.slice(0, 6);
-  }, [athleteSource, selectedGame, user]);
+  }, [allAthletes, selectedGame, user]);
   const teams: Team[] = useMemo(() => selectedGame
-    ? teamSource.filter((team) => team.game_slug === selectedGame.slug).slice(0, 4)
-    : (featuredTeamIds.length && allTeams.length ? pickByIds(allTeams, featuredTeamIds) : teamSource.slice(0, 4)), [allTeams, featuredTeamIds, selectedGame, teamSource]);
+    ? allTeams.filter((team) => team.game_slug === selectedGame.slug).slice(0, 4)
+    : (featuredTeamIds.length && allTeams.length ? pickByIds(allTeams, featuredTeamIds) : allTeams.slice(0, 4)), [allTeams, featuredTeamIds, selectedGame]);
 
   useEffect(() => {
     gameAthletes.slice(0, 3).forEach((athlete) => {
