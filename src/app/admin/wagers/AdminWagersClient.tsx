@@ -40,7 +40,7 @@ function AdminWagersContent() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch('/api/wagers');
+    const res = await fetch('/api/wagers', { cache: 'no-store' });
     setRows(await res.json());
     setLoading(false);
   }, []);
@@ -124,6 +124,7 @@ function AdminWagersContent() {
         closes_at: form.closes_at,
         type:      form.type,
         game_slug: form.game_slug || (gameSlug === 'all' ? 'pubg-mobile' : gameSlug),
+        status:    editing ? String(editing.status || 'Active') : 'Active',
       };
 
       if (form.type === 'binary') {

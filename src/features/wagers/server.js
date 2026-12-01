@@ -162,7 +162,7 @@ export async function getActiveWagers({ game_slug } = {}) {
   let query = supabaseAdmin
     .from('wagers')
     .select(WAGER_SELECT)
-    .eq('status', 'Active')
+    .in('status', ['Active', 'active'])
     .order('hot', { ascending: false })
     .order('created_at', { ascending: false });
   if (game_slug) query = query.eq('game_slug', game_slug);
@@ -272,12 +272,20 @@ export async function createWager(body) {
     throw new Error('Pick wagers need at least two named options with odds greater than 1.');
   }
 
+  const rawStatus = typeof body.status === 'string' ? body.status.trim() : '';
+  const status = !rawStatus || rawStatus.toLowerCase() === 'active' ? 'Active' : rawStatus;
+  const gameSlug = typeof body.game_slug === 'string' && body.game_slug.trim()
+    ? body.game_slug.trim()
+    : 'pubg-mobile';
+
   const payload = {
     ...body,
     question,
     match_name: matchName,
     type,
     options,
+    status,
+    game_slug: gameSlug,
   };
   const { data, error } = await supabaseAdmin.from('wagers').insert([payload]).select().single();
   if (error) throw error;

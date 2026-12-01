@@ -110,19 +110,19 @@ export function useTournaments(filters = {}) {
 // ─── Wagers ────────────────────────────────────────────────────────────────────────
 
 export function useActiveWagers() {
-  return useFetch('/api/wagers/active');
+  return useFetch('/api/wagers/active', [], { cache: 'no-store' });
 }
 
 export function useWager(id) {
-  return useFetch(id ? `/api/wagers/${id}` : null);
+  return useFetch(id ? `/api/wagers/${id}` : null, [], { cache: 'no-store' });
 }
 
 export function useMyWagers() {
-  return useFetch('/api/wagers/me');
+  return useFetch('/api/wagers/me', [], { cache: 'no-store' });
 }
 
 export function useWalletTransactions(limit = 10) {
-  return useFetch(`/api/wallet/transactions?limit=${limit}`, [limit]);
+  return useFetch(`/api/wallet/transactions?limit=${limit}`, [limit], { cache: 'no-store' });
 }
 
 
@@ -220,9 +220,9 @@ export function useNews() {
 }
 
 export function usePredictors() {
-  return useFetch('/api/predictors');
+  return useFetch('/api/predictors', [], { cache: 'no-store' });
 }
 
 export function useFeatured() {
-  return useFetch('/api/featured');
+  return useFetch('/api/featured', [], { cache: 'no-store' });
 }
