@@ -15,7 +15,6 @@ import {
   Download,
   Gift,
   Lock,
-  Plus,
   Printer,
   Share2,
   Shield,
@@ -577,7 +576,7 @@ function formatAmountInputValue(value: string | number | null | undefined): stri
   }
   const numericValue = parseWagerAmount(value);
   if (numericValue === 0) {
-    return "";
+    return String(value).trim() !== "" ? "₦0" : "";
   }
   // Format with thousand separators and Naira symbol
   return new Intl.NumberFormat("en-NG", {
@@ -718,13 +717,13 @@ function getMarketTag(market: Record<string, unknown>) {
   if (market.hot) {
     return {
       label: "HOT MARKET",
-      className: "bg-fn-red/20 text-fn-red border-fn-red/30",
+      className: "border-fn-red/40 bg-fn-red/15 text-fn-red",
     };
   }
 
   return {
     label: "LIVE WAGER",
-    className: "bg-fn-green/20 text-fn-green border-fn-gborder",
+    className: "border-fn-green/40 bg-fn-green/15 text-fn-green",
   };
 }
 
@@ -757,11 +756,21 @@ function getMarketSubtitle(market: Record<string, unknown>) {
   return `Closes ${formatCountdown(String(market.closes_at ?? ""))}`;
 }
 
+function toSentenceCase(text: string) {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  if (trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+    const lower = trimmed.toLowerCase();
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 function ProbBar({ yes, no }: { yes: number; no: number }) {
   return (
-    <div className="mb-1 flex h-1.5 overflow-hidden rounded-sm">
-      <div className="bg-fn-green/70 transition-all" style={{ width: `${yes}%` }} />
-      <div className="bg-fn-red/70 transition-all" style={{ width: `${no}%` }} />
+    <div className="mb-1.5 flex h-1.5 overflow-hidden rounded-sm bg-fn-dark">
+      <div className="bg-fn-green/75 transition-all" style={{ width: `${yes}%` }} />
+      <div className="bg-fn-red/75 transition-all" style={{ width: `${no}%` }} />
     </div>
   );
 }
@@ -777,12 +786,12 @@ function parsePickOptions(value: unknown): PickOption[] {
 }
 
 const PICK_CONFIGS: Record<string, { prompt: string; badge: string; badgeStyle: string }> = {
-  player_pick:  { prompt: "Pick a player to back",   badge: "PLAYER PICK", badgeStyle: "border-fn-yellow/30 bg-fn-yellow/10 text-fn-yellow"     },
-  team_pick:    { prompt: "Pick a team to back",     badge: "TEAM PICK",   badgeStyle: "border-blue-400/30 bg-blue-400/10 text-blue-400"         },
-  mvp_pick:     { prompt: "Pick the MVP",            badge: "MVP PICK",    badgeStyle: "border-orange-400/30 bg-orange-400/10 text-orange-400"   },
-  map_pick:     { prompt: "Pick the winning map",    badge: "MAP PICK",    badgeStyle: "border-purple-400/30 bg-purple-400/10 text-purple-400"   },
-  outcome_pick: { prompt: "Pick the match outcome",  badge: "OUTCOME",     badgeStyle: "border-cyan-400/30 bg-cyan-400/10 text-cyan-400"         },
-  first_blood:  { prompt: "Pick first blood scorer", badge: "FIRST BLOOD", badgeStyle: "border-fn-red/30 bg-fn-red/10 text-fn-red"               },
+  player_pick:  { prompt: "Pick a player to back",   badge: "PLAYER PICK", badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text" },
+  team_pick:    { prompt: "Pick a team to back",     badge: "TEAM PICK",   badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text" },
+  mvp_pick:     { prompt: "Pick the MVP",            badge: "MVP PICK",    badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text" },
+  map_pick:     { prompt: "Pick the winning map",    badge: "MAP PICK",    badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text" },
+  outcome_pick: { prompt: "Pick the match outcome",  badge: "OUTCOME",     badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text" },
+  first_blood:  { prompt: "Pick first blood scorer", badge: "FIRST BLOOD", badgeStyle: "border-fn-red/40 bg-fn-red/15 text-fn-red" },
 };
 
 function WagerCard({
@@ -804,6 +813,9 @@ function WagerCard({
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const [amountTouched, setAmountTouched] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [showAllOptions, setShowAllOptions] = useState(false);
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [poolOpen, setPoolOpen] = useState(false);
@@ -815,14 +827,21 @@ function WagerCard({
 
   const pickOptions = parsePickOptions(market.options);
   const isOptionPick = pickOptions.length > 0;
-  const pickConfig = PICK_CONFIGS[String(market.type ?? "")] ?? { prompt: "Pick an option", badge: "PICK", badgeStyle: "border-fn-green/30 bg-fn-green/10 text-fn-green" };
+  const visibleOptions = showAllOptions ? pickOptions : pickOptions.slice(0, 4);
+  const pickConfig = PICK_CONFIGS[String(market.type ?? "")] ?? {
+    prompt: "Pick an option",
+    badge: "PICK",
+    badgeStyle: "border-fn-cborder bg-fn-dark text-fn-text",
+  };
 
   const { yes, no } = getImpliedSplit(market.yes_odds, market.no_odds);
   const yesOdds = Number(market.yes_odds ?? 0);
   const noOdds = Number(market.no_odds ?? 0);
   const numericAmount = parseWagerAmount(amount);
   const activeEmail = email ?? null;
-  const amountError = getWagerAmountError(amount, Boolean(activeEmail));
+  const rawAmountError = getWagerAmountError(amount, true);
+  const isAmountValid = rawAmountError === null;
+  const showAmountError = Boolean(rawAmountError) && (submitAttempted || (amountTouched && amount !== ""));
   const paymentHint = getWagerPaymentHint(amount, walletBalance);
 
   const pickedOption = isOptionPick ? pickOptions.find((o) => o.label === picked) : null;
@@ -844,6 +863,28 @@ function WagerCard({
   const tag = getMarketTag(market);
   const poolSplit = getPoolSplit(market);
   const userStake = getUserStakeInMarket(market, userWagers);
+  const matchName = getMarketMatch(market);
+  const rawTitle = market.title ? String(market.title).trim() : String(getMarketQuestion(market));
+  const rawQuestion = market.title && market.question
+    ? String(market.question).trim()
+    : typeof market.subtitle === "string" && market.subtitle.trim()
+      ? market.subtitle.trim()
+      : isOptionPick
+        ? pickConfig.prompt
+        : getMarketSubtitle(market);
+
+  const pickHelperPrompt = !isOptionPick
+    ? "Pick YES or NO"
+    : String(market.type ?? "") === "player_pick"
+      ? "Pick a player"
+      : "Pick a team";
+  const helperText = !picked
+    ? pickHelperPrompt
+    : numericAmount <= 0
+      ? "Enter an amount"
+      : `Est. payout ${formatCurrency(potentialReturn)}`;
+  const actionsDisabled = !picked || !isAmountValid || loading;
+
   const currentSelection: SlipSelection | null = picked && pickedOdds > 0 ? {
     key: `${String(market.id)}:${picked}`,
     wagerId: market.id as string | number,
@@ -851,13 +892,17 @@ function WagerCard({
     marketSubtitle: getMarketSubtitle(market),
     selection: picked,
     odds: pickedOdds,
-    eventName: getMarketMatch(market) || String(getMarketQuestion(market)),
+    eventName: matchName || String(getMarketQuestion(market)),
     eventDate: typeof market.closes_at === "string" ? market.closes_at : undefined,
   } : null;
 
   function handleAddToSlip() {
+    setSubmitAttempted(true);
     if (!currentSelection) {
       setMessage(isOptionPick ? `Choose a ${pickConfig.badge.toLowerCase()} option first.` : "Choose YES or NO first.");
+      return;
+    }
+    if (!isAmountValid) {
       return;
     }
     const error = onAddToSlip(currentSelection);
@@ -869,12 +914,31 @@ function WagerCard({
     const sanitized = sanitizeWagerAmountInput(value);
     if (sanitized === null) return;
     setAmount(sanitized);
+    if (sanitized !== "") {
+      setAmountTouched(true);
+    } else if (!submitAttempted) {
+      setAmountTouched(false);
+    }
   }
 
   async function handlePlaceWager() {
-    if (!activeEmail) { window.location.href = "/login?next=/wager"; return; }
-    if (!picked) { setMessage(isOptionPick ? `Choose a ${pickConfig.badge.toLowerCase()} option before placing a wager.` : "Choose YES or NO before placing a wager."); return; }
-    if (amountError) { setMessage(amountError); return; }
+    setSubmitAttempted(true);
+    if (!picked) {
+      setMessage(isOptionPick ? `Choose a ${pickConfig.badge.toLowerCase()} option before placing a wager.` : "Choose YES or NO before placing a wager.");
+      return;
+    }
+    if (rawAmountError) {
+      return;
+    }
+    if (!activeEmail) {
+      window.location.href = "/login?next=/wager";
+      return;
+    }
+    const accountAmountError = getWagerAmountError(amount, Boolean(activeEmail));
+    if (accountAmountError) {
+      setMessage(accountAmountError);
+      return;
+    }
     setMessage(null);
     try {
       const result = await placeWager({
@@ -898,6 +962,9 @@ function WagerCard({
       if (result.paid_from_wallet) {
         setMessage("Wager placed! Stake deducted from your wallet.");
         setPicked(null);
+        setAmount("");
+        setAmountTouched(false);
+        setSubmitAttempted(false);
         onPlaced?.(placedTicket);
       } else {
         onPlaced?.(placedTicket);
@@ -909,236 +976,278 @@ function WagerCard({
   }
 
   return (
-    <div className={`overflow-hidden rounded-sm border transition-all ${isExpired ? "border-fn-gborder bg-fn-card opacity-60" : "border-fn-gborder bg-fn-card hover:border-fn-green/30"}`}>
-      <div className="px-4 pb-3 pt-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className={`rounded-sm border px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest ${tag.className}`}>
+    <article className={`overflow-hidden rounded-sm border bg-fn-card transition-colors ${isExpired ? "border-fn-cborder opacity-80" : "border-fn-cborder hover:border-fn-green/60"}`}>
+      <div className="space-y-4 p-4">
+        {/* 1. Single row: status badge, pick badge, bookmark button */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto">
+            <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-1 text-[10px] font-bold uppercase leading-none tracking-wider ${tag.className}`}>
               {tag.label}
             </span>
             {isOptionPick && (
-              <span className={`rounded-sm border px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest ${pickConfig.badgeStyle}`}>
+              <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-1 text-[10px] font-bold uppercase leading-none tracking-wider ${pickConfig.badgeStyle}`}>
                 {pickConfig.badge}
               </span>
             )}
             {isExpired && (
-              <span className="rounded-sm border border-fn-red/30 bg-fn-red/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest text-fn-red">
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border border-fn-red/40 bg-fn-red/15 px-2 py-1 text-[10px] font-bold uppercase leading-none tracking-wider text-fn-red">
                 CLOSED
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="fn-label">{formatCompactCurrency(getPoolAmount(market))} stake pool</span>
-            {!isExpired && (
-              <button type="button" onClick={() => setPoolOpen(true)} className="inline-flex items-center gap-1 rounded-sm border border-fn-green/25 px-2 py-1 text-[8px] font-black uppercase tracking-widest text-fn-green hover:bg-fn-green/10">
-                <Info size={10} /> View Pool
-              </button>
-            )}
-            <button onClick={() => setSaved((current) => !current)} className="transition-colors">
-              <Bookmark size={13} className={saved ? "fill-fn-green text-fn-green" : "text-fn-muted hover:text-fn-text"} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSaved((current) => !current)}
+            aria-label={saved ? "Remove market bookmark" : "Bookmark market"}
+            aria-pressed={saved}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-fn-cborder bg-fn-dark/60 transition-colors hover:border-fn-green"
+          >
+            <Bookmark size={16} className={saved ? "fill-fn-green text-fn-green" : "text-fn-muted"} />
+          </button>
         </div>
 
+        {/* 2. Title (20px), event name as small accent text, question in sentence case */}
+        <div className="space-y-1">
+          <h3 className="font-display text-[20px] font-bold leading-snug tracking-normal normal-case text-fn-text break-words">
+            {rawTitle}
+          </h3>
+          {matchName && (
+            <p className="text-xs font-bold leading-snug text-fn-green break-words">
+              {matchName}
+            </p>
+          )}
+          {rawQuestion && (
+            <p className="text-sm leading-relaxed normal-case text-fn-muted break-words">
+              {toSentenceCase(rawQuestion)}
+            </p>
+          )}
+        </div>
+
+        {/* 3. Separate row: Stake pool on the left, View pool button on the right */}
+        <div className="flex items-center justify-between gap-3 border-y border-fn-cborder/70 py-2.5">
+          <div className="min-w-0 text-xs text-fn-muted">
+            Stake pool:{" "}
+            <span className="font-bold text-fn-text">
+              {formatCompactCurrency(getPoolAmount(market))}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPoolOpen(true)}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-fn-cborder bg-fn-dark/60 px-3 text-xs font-bold text-fn-green transition-colors hover:border-fn-green hover:bg-fn-green/10"
+          >
+            <Info size={14} aria-hidden="true" /> View pool
+          </button>
+        </div>
 
         {poolOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4" onClick={() => setPoolOpen(false)}>
-            <div className="w-full max-w-sm rounded-sm border border-fn-green/30 bg-fn-card p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="w-full max-w-sm rounded-sm border border-fn-green/40 bg-fn-card p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <p className="fn-label text-fn-green">Stake Pool</p>
-                  <h4 className="mt-1 text-sm font-black uppercase tracking-widest text-fn-text">{String(getMarketQuestion(market))}</h4>
+                  <h4 className="mt-1 text-sm font-bold leading-snug normal-case text-fn-text">{String(getMarketQuestion(market))}</h4>
                 </div>
-                <button type="button" onClick={() => setPoolOpen(false)} className="text-fn-muted hover:text-fn-text" aria-label="Close pool details"><X size={16} /></button>
+                <button
+                  type="button"
+                  onClick={() => setPoolOpen(false)}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-fn-muted hover:text-fn-text"
+                  aria-label="Close pool details"
+                >
+                  <X size={16} />
+                </button>
               </div>
               <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b border-fn-gborder pb-2"><span className="text-fn-muted">Total pool</span><strong className="text-fn-green">{formatCurrency(getPoolAmount(market))}</strong></div>
+                <div className="flex items-center justify-between border-b border-fn-cborder pb-2"><span className="text-fn-muted">Total pool</span><strong className="text-fn-green">{formatCurrency(getPoolAmount(market))}</strong></div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-sm border border-fn-gborder bg-fn-dark p-3"><p className="fn-label">YES / Side A</p><p className="mt-1 font-black text-fn-text">{formatCurrency(poolSplit.yesPool)}</p></div>
-                  <div className="rounded-sm border border-fn-gborder bg-fn-dark p-3"><p className="fn-label">NO / Side B</p><p className="mt-1 font-black text-fn-text">{formatCurrency(poolSplit.noPool)}</p></div>
+                  <div className="rounded-sm border border-fn-cborder bg-fn-dark p-3"><p className="fn-label">YES / Side A</p><p className="mt-1 font-black text-fn-text">{formatCurrency(poolSplit.yesPool)}</p></div>
+                  <div className="rounded-sm border border-fn-cborder bg-fn-dark p-3"><p className="fn-label">NO / Side B</p><p className="mt-1 font-black text-fn-text">{formatCurrency(poolSplit.noPool)}</p></div>
                 </div>
-                <div className="flex items-center justify-between border-t border-fn-gborder pt-2"><span className="text-fn-muted">Your stake in this pool</span><strong className="text-fn-text">{formatCurrency(userStake)}</strong></div>
-                {poolSplit.source === 'estimated' && <p className="text-[10px] leading-relaxed text-fn-muted">Side split is estimated from displayed odds until per-side pool columns are available from the API.</p>}
+                <div className="flex items-center justify-between border-t border-fn-cborder pt-2"><span className="text-fn-muted">Your stake in this pool</span><strong className="text-fn-text">{formatCurrency(userStake)}</strong></div>
+                {poolSplit.source === 'estimated' && <p className="text-[11px] leading-relaxed text-fn-muted">Side split is estimated from displayed odds until per-side pool columns are available from the API.</p>}
               </div>
             </div>
           </div>
         )}
 
-        <h3 className="mb-1 text-sm font-bold leading-snug text-fn-text sm:text-base">
-          {String(getMarketQuestion(market))}
-        </h3>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {getMarketMatch(market) && (
-            <span className="rounded-sm border border-fn-green/30 bg-fn-green/10 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-fn-green">
-              {getMarketMatch(market)}
-            </span>
-          )}
-          <span className="fn-label py-1">{getMarketSubtitle(market)}</span>
-        </div>
-      </div>
-
-      <div className="space-y-3 px-4 pb-3">
+        {/* 4 & 5. Teams / Options 2-column grid (no inner scroll, max 4 shown initially) */}
         {isExpired ? (
-          /* ── Expired/Closed Wager Message ── */
-          <div className="flex flex-col items-center justify-center rounded-sm border border-fn-red/30 bg-fn-red/5 py-8 text-center">
-            <Lock size={32} className="mb-2 text-fn-red" />
+          <div className="flex flex-col items-center justify-center rounded-sm border border-fn-red/40 bg-fn-red/10 px-4 py-6 text-center">
+            <Lock size={28} className="mb-2 text-fn-red" />
             <p className="text-sm font-black uppercase tracking-widest text-fn-red">Wager Closed</p>
-            <p className="mt-1 text-[10px] text-fn-muted">
+            <p className="mt-1 text-xs text-fn-muted">
               This wager closed on {closesAt ? new Date(closesAt).toLocaleString("en-NG") : "N/A"}. No more bets can be placed.
             </p>
           </div>
         ) : isOptionPick ? (
-          /* ── Option Pick UI (player / team / mvp / map / outcome / first_blood) ── */
           <div>
-            <p className="fn-label mb-2">{pickConfig.prompt}</p>
-            <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
-              {pickOptions.map((opt) => {
+            <div className="grid grid-cols-2 gap-2.5">
+              {visibleOptions.map((opt) => {
                 const isSelected = picked === opt.label;
                 return (
                   <button
                     key={opt.label}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setPicked((cur) => (cur === opt.label ? null : opt.label))}
-                    className={`rounded-sm border px-3 py-3 text-left transition-all ${
+                    className={`flex min-h-[60px] flex-col justify-between rounded-sm border px-3 py-2.5 text-left transition-colors ${
                       isSelected
-                        ? "border-fn-green bg-fn-green/10"
-                        : "border-fn-gborder hover:border-fn-green/40 bg-fn-dark/60"
+                        ? "border-fn-green bg-fn-green/15"
+                        : "border-fn-cborder bg-fn-dark/60 hover:border-fn-green/50"
                     }`}
                   >
-                    <div className={`text-[10px] font-bold truncate ${isSelected ? "text-fn-green" : "text-fn-text"}`}>
+                    <span className={`w-full truncate text-xs font-bold ${isSelected ? "text-fn-green" : "text-fn-text"}`}>
                       {opt.label}
-                    </div>
-                    <div className="font-display text-lg font-black text-fn-green mt-0.5">
+                    </span>
+                    <span className="mt-1 font-display text-lg font-black leading-none text-fn-green">
                       {Number(opt.odds).toFixed(2)}×
-                    </div>
-                    <div className="mt-0.5 text-[8px] text-fn-muted">
-                      {numericAmount > 0 ? `${formatCurrency(numericAmount)} → ${formatCurrency(numericAmount * opt.odds)}` : "Enter amount"}
-                    </div>
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            {picked && (
-              <div className="mt-2 flex items-center justify-between rounded-sm border border-fn-gborder/50 bg-fn-green/5 px-2 py-1.5 text-[9px]">
-                <span className="text-fn-muted">{formatCurrency(numericAmount)} stake on <strong className="text-fn-text">{picked}</strong></span>
-                <span className="font-bold text-fn-green">→ {formatCurrency(potentialReturn)}</span>
-              </div>
+            {pickOptions.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setShowAllOptions((cur) => !cur)}
+                aria-expanded={showAllOptions}
+                className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border border-fn-cborder bg-fn-dark/50 px-3 text-xs font-bold text-fn-text transition-colors hover:border-fn-green hover:text-fn-green"
+              >
+                {showAllOptions ? (
+                  <>
+                    <ChevronUp size={15} aria-hidden="true" /> Show fewer teams
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown size={15} aria-hidden="true" /> Show all teams
+                  </>
+                )}
+              </button>
             )}
           </div>
         ) : (
-          /* ── Binary YES / NO UI ── */
           <div>
             <ProbBar yes={yes} no={no} />
-            <div className="mb-3 flex justify-between fn-label">
+            <div className="mb-3 flex justify-between text-xs font-bold">
               <span className="text-fn-green">YES {yes}%</span>
               <span className="text-fn-red">NO {no}%</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
+                type="button"
+                aria-pressed={picked === "YES"}
                 onClick={() => setPicked((current) => (current === "YES" ? null : "YES"))}
-                className={`rounded-sm px-3 py-3 text-center transition-all ${picked === "YES" ? "pred-yes active" : "pred-yes"}`}
+                className={`flex min-h-[60px] flex-col items-center justify-center rounded-sm px-3 py-2.5 text-center transition-colors ${picked === "YES" ? "pred-yes active" : "pred-yes"}`}
               >
-                <div className="mb-0.5 text-[10px] font-bold">BUY YES</div>
-                <div className="font-display text-xl font-black">{yesOdds.toFixed(2)}x</div>
-                <div className="mt-0.5 text-[8px] opacity-80">
-                  {numericAmount > 0 ? `${formatCurrency(numericAmount)} → ${formatCurrency(numericAmount * yesOdds)}` : "Enter amount"}
-                </div>
+                <span className="text-xs font-bold uppercase tracking-wider">YES</span>
+                <span className="mt-1 font-display text-xl font-black leading-none">{yesOdds.toFixed(2)}×</span>
               </button>
               <button
+                type="button"
+                aria-pressed={picked === "NO"}
                 onClick={() => setPicked((current) => (current === "NO" ? null : "NO"))}
-                className={`rounded-sm px-3 py-3 text-center transition-all ${picked === "NO" ? "pred-no active" : "pred-no"}`}
+                className={`flex min-h-[60px] flex-col items-center justify-center rounded-sm px-3 py-2.5 text-center transition-colors ${picked === "NO" ? "pred-no active" : "pred-no"}`}
               >
-                <div className="mb-0.5 text-[10px] font-bold">BUY NO</div>
-                <div className="font-display text-xl font-black">{noOdds.toFixed(2)}x</div>
-                <div className="mt-0.5 text-[8px] opacity-80">
-                  {numericAmount > 0 ? `${formatCurrency(numericAmount)} → ${formatCurrency(numericAmount * noOdds)}` : "Enter amount"}
-                </div>
+                <span className="text-xs font-bold uppercase tracking-wider">NO</span>
+                <span className="mt-1 font-display text-xl font-black leading-none">{noOdds.toFixed(2)}×</span>
               </button>
             </div>
-
-            {picked && (
-              <div className={`mt-2 flex items-center justify-between rounded-sm border px-2 py-1.5 text-[9px] ${
-                picked === "YES" ? "border-fn-gborder/50 bg-fn-green/5 text-fn-muted" : "border-fn-gborder/50 bg-fn-red/5 text-fn-muted"
-              }`}>
-                <span>{formatCurrency(numericAmount)} stake</span>
-                <span className={picked === "YES" ? "font-bold text-fn-green" : "font-bold text-fn-red"}>
-                  Potential return {formatCurrency(potentialReturn)}
-                </span>
-              </div>
-            )}
           </div>
         )}
-      </div>
 
-      <div className="px-4 pb-4">
+        {/* 6, 7 & 8. Amount input, helper line & min/max, + Slip & Place Wager */}
         {isExpired ? (
-          <p className="text-center text-[10px] font-bold uppercase tracking-widest text-fn-red">Betting is closed for this wager</p>
+          <p className="text-center text-xs font-bold uppercase tracking-wider text-fn-red">
+            Betting is closed for this wager
+          </p>
         ) : (
-          <>
-            <div className="space-y-2">
-              <label className={`flex items-center rounded-sm border bg-fn-dark px-3 min-w-0 ${amountError ? "border-fn-red/60" : "border-fn-gborder"}`}>
-                <span className="mr-2 fn-label shrink-0">AMOUNT</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  required
-                  aria-invalid={Boolean(amountError)}
-                  placeholder="₦100"
-                  value={formatAmountInputValue(amount)}
-                  onChange={(event) => handleAmountChange(event.target.value)}
-                  className="flex-1 min-w-0 bg-transparent py-2.5 text-[11px] font-bold text-fn-text outline-none"
-                />
-              </label>
-              <div className="flex items-center justify-between gap-2 text-[8px]">
-                <span className={amountError ? "text-fn-red" : paymentHint ? "text-fn-yellow" : "text-fn-muted"}>{amountError || paymentHint || `Balance: ${formatCurrency(walletBalance)}`}</span>
-                <span className="text-fn-muted">Min {formatCurrency(MIN_STAKE_NGN)} • Max {formatCurrency(MAX_WAGER_AMOUNT)}</span>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleAddToSlip}
-                  className={`fn-btn-outline flex-1 whitespace-nowrap px-3 text-[10px] ${!picked || Boolean(amountError) ? "cursor-not-allowed opacity-50" : ""}`}
-                  disabled={!picked || Boolean(amountError)}
-                >
-                  <Plus size={11} className="inline-block mr-1" /> SLIP
-                </button>
-                <button
-                  onClick={handlePlaceWager}
-                  className={`fn-btn flex-1 whitespace-nowrap px-4 text-[10px] ${loading ? "cursor-wait opacity-50" : ""}`}
-                  disabled={loading}
-                >
-                  {loading ? "PLACING..." : "PLACE WAGER"}
-                </button>
-              </div>
+          <div className="space-y-2.5">
+            <label className={`flex min-h-[44px] items-center rounded-sm border bg-fn-dark/70 px-3 transition-colors ${showAmountError ? "border-fn-red" : "border-fn-cborder focus-within:border-fn-green"}`}>
+              <span className="mr-2 shrink-0 text-[11px] font-bold uppercase tracking-wider text-fn-muted">Amount</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                aria-invalid={showAmountError}
+                placeholder="Enter amount"
+                value={formatAmountInputValue(amount)}
+                onChange={(event) => handleAmountChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handlePlaceWager();
+                  }
+                }}
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-bold text-fn-text placeholder:font-normal placeholder:text-fn-muted outline-none"
+              />
+            </label>
+
+            {showAmountError && (
+              <p className="text-xs font-medium text-fn-red" role="alert">
+                {rawAmountError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+              <span className={picked && numericAmount > 0 ? "font-bold text-fn-green" : "text-fn-muted"}>
+                {helperText}
+              </span>
+              <span className="text-fn-muted">
+                Min {formatCurrency(MIN_STAKE_NGN)} • Max {formatCurrency(MAX_WAGER_AMOUNT)}
+              </span>
             </div>
 
-            {!activeEmail && <p className="mt-2 text-[9px] text-fn-yellow">Sign in to unlock checkout for this market.</p>}
-            <p className="mt-2 text-[9px] text-fn-muted">
+            {!showAmountError && paymentHint && (
+              <p className="text-xs leading-snug text-fn-yellow">{paymentHint}</p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <button
+                type="button"
+                onClick={handleAddToSlip}
+                disabled={actionsDisabled}
+                className="flex min-h-[44px] items-center justify-center rounded-sm border border-fn-green bg-transparent px-3 text-xs font-bold uppercase tracking-wider text-fn-green transition-colors hover:bg-fn-green hover:text-fn-black disabled:cursor-not-allowed disabled:border-fn-cborder disabled:bg-fn-dark disabled:text-fn-muted disabled:hover:bg-fn-dark disabled:hover:text-fn-muted"
+              >
+                + Slip
+              </button>
+              <button
+                type="button"
+                onClick={handlePlaceWager}
+                disabled={actionsDisabled}
+                className="flex min-h-[44px] items-center justify-center rounded-sm border border-fn-green bg-fn-green px-4 text-xs font-bold uppercase tracking-wider text-fn-black transition-colors hover:border-fn-gdim hover:bg-fn-gdim disabled:cursor-not-allowed disabled:border-fn-cborder disabled:bg-fn-dark disabled:text-fn-muted disabled:hover:border-fn-cborder disabled:hover:bg-fn-dark"
+              >
+                {loading ? "Placing..." : "Place Wager"}
+              </button>
+            </div>
+
+            {!activeEmail && <p className="text-xs text-fn-yellow">Sign in to unlock checkout for this market.</p>}
+            <p className="text-xs text-fn-muted">
               By placing a wager, you agree to the{" "}
-              <Link href="/wager/terms" className="font-bold text-fn-green hover:text-fn-yellow transition-colors">
+              <Link href="/wager/terms" className="font-bold text-fn-green transition-colors hover:text-fn-yellow">
                 Wager Terms
               </Link>
               .
             </p>
             {message && (
-              <p className={`mt-2 text-[9px] ${
-                message.startsWith("Wager placed") ? "text-fn-green" : "text-fn-red"
+              <p className={`text-xs font-medium ${
+                message.startsWith("Wager placed") || message.startsWith("Selection added") ? "text-fn-green" : "text-fn-red"
               }`}>{message}</p>
             )}
-          </>
+          </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-fn-gborder bg-fn-dark/50 px-4 py-2.5">
-        <div className="flex items-center gap-1 text-[9px] text-fn-muted">
-          <BarChart2 size={10} /> {getTradeCount(market).toLocaleString()} trades
+      <div className="flex items-center justify-between border-t border-fn-cborder bg-fn-dark/50 px-4 py-2.5">
+        <div className="flex items-center gap-1.5 text-xs text-fn-muted">
+          <BarChart2 size={12} aria-hidden="true" /> {getTradeCount(market).toLocaleString()} trades
         </div>
-        <div className={`flex items-center gap-1 text-[9px] ${isExpired ? "text-fn-red font-bold" : "text-fn-muted"}`}>
-          <Lock size={10} /> {isExpired ? "CLOSED" : formatCountdown(String(market.closes_at ?? ""))}
+        <div className={`flex items-center gap-1.5 text-xs ${isExpired ? "font-bold text-fn-red" : "text-fn-muted"}`}>
+          <Lock size={12} aria-hidden="true" /> {isExpired ? "CLOSED" : formatCountdown(String(market.closes_at ?? ""))}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -1844,7 +1953,7 @@ function WagerPageContent() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-8 lg:px-12">
+      <div className="px-4 pb-24 pt-6 sm:px-8 md:pb-14 lg:px-12">
         {isWithdrawOpen && (
           <WithdrawalModal
             open={isWithdrawOpen}

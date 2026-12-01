@@ -11,12 +11,19 @@ export interface DragConfig {
 }
 
 const DEFAULT_CONFIG: DragConfig = {
-  iconSize: 56, // Default FAB size (14 * 4 = 56px)
-  margin: 16,
-  topSafe: 80, // Keep below top bar
-  bottomSafe: 160, // Keep above bottom nav
+  iconSize: 44, // Compact 44px touch target
+  margin: 12,
+  topSafe: 76, // Keep below 64px top bar
+  bottomSafe: 72, // Keep cleanly above BottomNav (~60px) on mobile without covering card actions
   dragThreshold: 8, // Pixels before counting as drag vs tap
 };
+
+function getResponsiveBottomSafe(configuredBottomSafe: number, hasCustomBottomSafe: boolean) {
+  if (hasCustomBottomSafe || typeof window === 'undefined') {
+    return configuredBottomSafe;
+  }
+  return window.innerWidth >= 768 ? 20 : configuredBottomSafe;
+}
 
 /**
  * Hook for managing draggable floating icon position with persistence.
@@ -30,8 +37,9 @@ export function useDraggablePosition(
   storageKey: string,
   config: Partial<DragConfig> = {}
 ) {
+  const hasCustomBottomSafe = config.bottomSafe !== undefined;
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
-  const { iconSize, margin, topSafe, bottomSafe, dragThreshold } = mergedConfig;
+  const { iconSize, margin, topSafe, bottomSafe: baseBottomSafe, dragThreshold } = mergedConfig;
 
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -44,39 +52,47 @@ export function useDraggablePosition(
   const clampPosition = useCallback((pos: { x: number; y: number }) => {
     if (typeof window === 'undefined') return pos;
     
+    const effectiveBottomSafe = getResponsiveBottomSafe(baseBottomSafe, hasCustomBottomSafe);
     const maxX = Math.max(margin, window.innerWidth - iconSize - margin);
-    const maxY = Math.max(topSafe, window.innerHeight - iconSize - bottomSafe);
+    const maxY = Math.max(topSafe, window.innerHeight - iconSize - effectiveBottomSafe);
     
     return {
       x: Math.min(Math.max(pos.x, margin), maxX),
       y: Math.min(Math.max(pos.y, topSafe), maxY),
     };
-  }, [iconSize, margin, topSafe, bottomSafe]);
+  }, [iconSize, margin, topSafe, baseBottomSafe, hasCustomBottomSafe]);
 
-  // Get default position (bottom-right corner by default)
+  // Get default position (bottom-right corner, safely above BottomNav on mobile)
   const getDefaultPosition = useCallback(() => {
     if (typeof window === 'undefined') return { x: 0, y: 0 };
+    const effectiveBottomSafe = getResponsiveBottomSafe(baseBottomSafe, hasCustomBottomSafe);
     return clampPosition({
-      x: window.innerWidth - iconSize - 32,
-      y: window.innerHeight - iconSize - bottomSafe,
+      x: window.innerWidth - iconSize - margin,
+      y: window.innerHeight - iconSize - effectiveBottomSafe,
     });
-  }, [clampPosition, iconSize, bottomSafe]);
+  }, [clampPosition, iconSize, margin, baseBottomSafe, hasCustomBottomSafe]);
 
-  // Load saved position on mount
+  // Load saved position on mount and re-clamp on viewport resize
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+
+    const syncPosition = () => {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         try {
           const parsed = JSON.parse(saved) as { x: number; y: number };
           setPosition(clampPosition(parsed));
+          return;
         } catch {
-          setPosition(getDefaultPosition());
+          // Fall back to default position
         }
-      } else {
-        setPosition(getDefaultPosition());
       }
-    }
+      setPosition(getDefaultPosition());
+    };
+
+    syncPosition();
+    window.addEventListener('resize', syncPosition);
+    return () => window.removeEventListener('resize', syncPosition);
   }, [storageKey, clampPosition, getDefaultPosition]);
 
   // Handle pointer down - start potential drag

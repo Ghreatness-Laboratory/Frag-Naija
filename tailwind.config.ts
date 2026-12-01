@@ -20,6 +20,7 @@ const config: Config = {
         "fn-gdim":    "rgb(var(--fn-gdim)    / <alpha-value>)",
         "fn-gborder": "rgb(var(--fn-gborder) / <alpha-value>)",
         "fn-bborder": "rgb(var(--fn-bborder) / <alpha-value>)",
+        "fn-cborder": "rgb(var(--fn-cborder) / <alpha-value>)",
         "fn-yellow":  "rgb(var(--fn-yellow)  / <alpha-value>)",
         "fn-amber":   "rgb(var(--fn-amber)   / <alpha-value>)",
         "fn-red":     "rgb(var(--fn-red)     / <alpha-value>)",
