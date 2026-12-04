@@ -12,6 +12,7 @@ import { calculateAthleteOverallRating } from "@/lib/athlete-rating";
 import RouteLoadingScreen from "@/components/common/RouteLoadingScreen";
 import BrandedLoader from "@/components/common/BrandedLoader";
 import { LoginGate, useAuthGate } from "@/components/common/LoginGate";
+import { normalizeImageSrc } from "@/components/common/OptimizedImage";
 
 type Athlete = {
   id: string;
@@ -70,23 +71,18 @@ function parseObjectArray<T extends Record<string, string>>(val: T[] | string | 
     .filter((item) => Object.values(item).some(Boolean));
 }
 
-function preloadRosterPortraits(roster: Athlete[]) {
-  if (typeof window === 'undefined') return Promise.resolve();
-  const portraits = roster.map((a) => a.photo_url).filter(Boolean) as string[];
-  return Promise.allSettled(
-    portraits.map((src) => new Promise<void>((resolve) => {
+function warmTopPortraits(roster: Athlete[]) {
+  if (typeof window === 'undefined') return;
+  roster
+    .slice(0, 4)
+    .map((a) => normalizeImageSrc(a.photo_url))
+    .filter(Boolean)
+    .forEach((src) => {
       const image = new Image();
-      image.onload = () => {
-        if ('decode' in image) {
-          image.decode().then(resolve).catch(resolve);
-        } else {
-          resolve();
-        }
-      };
-      image.onerror = () => resolve();
+      image.referrerPolicy = 'no-referrer';
+      image.decoding = 'async';
       image.src = src;
-    }))
-  ).then(() => undefined);
+    });
 }
 
 function StatBar({ label, value, color }: { label: string; value: number; color: string }) {
@@ -216,20 +212,13 @@ export default function AthletesPage() {
     : roleFilteredAthletes), [normalizedSearch, roleFilteredAthletes]);
 
   useEffect(() => {
-    let cancelled = false;
-    setRosterReady(false);
+    if (loading || !isHydrated) {
+      setRosterReady(false);
+      return;
+    }
 
-    if (loading || !isHydrated) return () => { cancelled = true; };
-
-    const minimumLoaderTime = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 700);
-    });
-
-    Promise.all([preloadRosterPortraits(rosterAthletes), minimumLoaderTime]).then(() => {
-      if (!cancelled) setRosterReady(true);
-    });
-
-    return () => { cancelled = true; };
+    setRosterReady(true);
+    warmTopPortraits(rosterAthletes);
   }, [loading, isHydrated, rosterAthletes]);
 
   // Auto-select first athlete when list loads

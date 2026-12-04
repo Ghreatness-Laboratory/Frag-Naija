@@ -97,9 +97,30 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
   };
 
+  const mediaOrigins = Array.from(
+    new Set(
+      [process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_STORAGE_CDN_URL]
+        .map((value) => {
+          if (!value) return null;
+          try {
+            return new URL(value).origin;
+          } catch {
+            return null;
+          }
+        })
+        .filter((origin): origin is string => Boolean(origin))
+    )
+  );
+
   return (
     <html lang="en" className={`dark ${fontVariables}`} suppressHydrationWarning>
       <head>
+        {mediaOrigins.map((origin) => (
+          <link key={`preconnect-${origin}`} rel="preconnect" href={origin} crossOrigin="anonymous" />
+        ))}
+        {mediaOrigins.map((origin) => (
+          <link key={`dns-${origin}`} rel="dns-prefetch" href={origin} />
+        ))}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

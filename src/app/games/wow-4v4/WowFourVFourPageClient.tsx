@@ -7,7 +7,7 @@ import RouteLoadingScreen from '@/components/common/RouteLoadingScreen';
 import { Check, ChevronLeft, Shield, X, Play } from 'lucide-react';
 import { MatchSimViewer, type PlayerDot } from '@/components/common/MatchSimViewer';
 import { MatchResultScreen } from '@/components/common/MatchResultScreen';
-import OptimizedImage from '@/components/common/OptimizedImage';
+import OptimizedImage, { normalizeImageSrc } from '@/components/common/OptimizedImage';
 
 const PUBG_SLUG = 'pubg-mobile';
 
@@ -58,14 +58,18 @@ function calculateTeamOdds(a: EffectiveStats, b: EffectiveStats) {
   return { odds_a: round(total / safeA), odds_b: round(total / safeB) };
 }
 
-function preloadImages(urls: string[]) {
-  if (typeof window === 'undefined') return Promise.resolve();
-  return Promise.allSettled(urls.filter(Boolean).map((src) => new Promise<void>((resolve) => {
-    const image = new Image();
-    image.onload = () => ('decode' in image ? image.decode().then(resolve).catch(resolve) : resolve());
-    image.onerror = () => resolve();
-    image.src = src;
-  }))).then(() => undefined);
+function warmImages(urls: string[]) {
+  if (typeof window === 'undefined') return;
+  urls
+    .map((src) => normalizeImageSrc(src))
+    .filter(Boolean)
+    .slice(0, 6)
+    .forEach((src) => {
+      const image = new Image();
+      image.referrerPolicy = 'no-referrer';
+      image.decoding = 'async';
+      image.src = src;
+    });
 }
 
 function Slot({ team, label }: { team: Team | null; label: string }) {
@@ -121,11 +125,12 @@ export default function WowFourVFourPage() {
   useEffect(() => { fetch(`/api/teams?game_slug=${PUBG_SLUG}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() : []).then((data) => setTeams(Array.isArray(data) ? data : [])).finally(() => setLoading(false)); }, []);
 
   useEffect(() => {
-    let cancelled = false; setReady(false);
-    if (loading) return () => { cancelled = true; };
-    const urls = teams.flatMap((team) => [logo(team), ...(team.players ?? []).map((p) => p.photo_url || '')]);
-    Promise.all([preloadImages(urls), new Promise((resolve) => window.setTimeout(resolve, 700))]).then(() => { if (!cancelled) setReady(true); });
-    return () => { cancelled = true; };
+    if (loading) {
+      setReady(false);
+      return;
+    }
+    setReady(true);
+    warmImages(teams.map((team) => logo(team)));
   }, [loading, teams]);
 
   const statsA = useMemo(() => rosterA.length === 4 && a ? aggregateAthleteStats((a.players ?? []).filter((p) => rosterA.includes(p.id))) : teamBaseStats(a), [a, rosterA]);

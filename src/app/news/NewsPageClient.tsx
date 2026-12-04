@@ -44,7 +44,7 @@ function CompactNewsImage({ article, lead = false }: { article: NewsItem; lead?:
         src={article.image_url}
         alt={article.title}
         className="h-full w-full object-cover"
-        loading={lead ? "eager" : "lazy"}
+        loading="eager"
         fetchPriority={lead ? "high" : "auto"}
         decoding="async"
       />

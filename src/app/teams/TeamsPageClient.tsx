@@ -8,7 +8,7 @@ import { Trophy, Users, Shield, Star, Flame, Search, ChevronRight } from "lucide
 import PlayerCardTemplate from "@/components/athletes/PlayerCardTemplate";
 import { useGame } from "@/context/GameContext";
 import { getGameContent } from "@/lib/game-content";
-import OptimizedImage from '@/components/common/OptimizedImage';
+import OptimizedImage, { normalizeImageSrc } from '@/components/common/OptimizedImage';
 
 type Athlete = {
   id: string;
@@ -54,23 +54,18 @@ function parseArray(val: string[] | string | null | undefined): string[] {
   catch { return String(val).split(",").map((s) => s.trim()).filter(Boolean); }
 }
 
-function preloadTeamImages(teams: Team[]) {
-  if (typeof window === "undefined") return Promise.resolve();
-  const urls = teams.flatMap((team) => [team.logo_url, ...(team.players ?? []).map((player) => player.photo_url)]).filter(Boolean) as string[];
-  return Promise.allSettled(
-    urls.map((src) => new Promise<void>((resolve) => {
+function warmTopTeamLogos(teams: Team[]) {
+  if (typeof window === "undefined") return;
+  teams
+    .slice(0, 6)
+    .map((team) => normalizeImageSrc(team.logo_url))
+    .filter(Boolean)
+    .forEach((src) => {
       const image = new Image();
-      image.onload = () => {
-        if ("decode" in image) {
-          image.decode().then(resolve).catch(resolve);
-        } else {
-          resolve();
-        }
-      };
-      image.onerror = () => resolve();
+      image.referrerPolicy = "no-referrer";
+      image.decoding = "async";
       image.src = src;
-    }))
-  ).then(() => undefined);
+    });
 }
 
 export default function TeamsPage() {
@@ -120,20 +115,13 @@ export default function TeamsPage() {
     : gameTeams), [gameTeams, normalizedSearch]);
 
   useEffect(() => {
-    let cancelled = false;
-    setTeamsReady(false);
+    if (loading || !isHydrated) {
+      setTeamsReady(false);
+      return;
+    }
 
-    if (loading || !isHydrated) return () => { cancelled = true; };
-
-    const minimumLoaderTime = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 700);
-    });
-
-    Promise.all([preloadTeamImages(gameTeams), minimumLoaderTime]).then(() => {
-      if (!cancelled) setTeamsReady(true);
-    });
-
-    return () => { cancelled = true; };
+    setTeamsReady(true);
+    warmTopTeamLogos(gameTeams);
   }, [loading, isHydrated, gameTeams]);
 
   useEffect(() => {

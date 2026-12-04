@@ -12,7 +12,7 @@ import { calculateDuelOddsFromElo, calculateDuelOddsFromKd, eloOf, kdOf } from '
 import { DuelSimViewer, type DuelPlayer } from '@/components/common/DuelSimViewer';
 import { DuelResultScreen } from '@/components/common/DuelResultScreen';
 import RouteLoadingScreen from '@/components/common/RouteLoadingScreen';
-import OptimizedImage from '@/components/common/OptimizedImage';
+import OptimizedImage, { normalizeImageSrc } from '@/components/common/OptimizedImage';
 
 type Athlete = { id:string; name:string; ign?:string|null; known_name?:string|null; team?:string|null; role?:string|null; status?:string|null; photo_url?:string|null; jersey_number?:number|string|null; overall_rating?:number|string|null; rating?:number|string|null; kills?:number|string|null; attack?:number|null; defense?:number|null; survival?:number|null; clutch?:number|null; iq?:number|null; game_slug?:string|null; is_icon?:boolean|null };
 type Duel = { id:string; odds_a:number|string; odds_b:number|string };
@@ -108,23 +108,18 @@ function RosterTile({ athlete, selected, index, onClick, reduceMotion }: { athle
 }
 
 
-function preloadRosterPortraits(roster: Athlete[]) {
-  if (typeof window === 'undefined') return Promise.resolve();
-  const portraits = roster.map((athlete) => portrait(athlete)).filter(Boolean);
-  return Promise.allSettled(
-    portraits.map((src) => new Promise<void>((resolve) => {
+function warmRosterPortraits(roster: Athlete[]) {
+  if (typeof window === 'undefined') return;
+  roster
+    .slice(0, 6)
+    .map((athlete) => normalizeImageSrc(portrait(athlete)))
+    .filter(Boolean)
+    .forEach((src) => {
       const image = new Image();
-      image.onload = () => {
-        if ('decode' in image) {
-          image.decode().then(resolve).catch(resolve);
-        } else {
-          resolve();
-        }
-      };
-      image.onerror = () => resolve();
+      image.referrerPolicy = 'no-referrer';
+      image.decoding = 'async';
       image.src = src;
-    }))
-  ).then(() => undefined);
+    });
 }
 
 function TdmOneVOneContent() {
@@ -157,20 +152,13 @@ function TdmOneVOneContent() {
   const pickedOdds = picked === 'a' ? oddsA : oddsB;
 
   useEffect(() => {
-    let cancelled = false;
-    setRosterReady(false);
+    if (loading || !isHydrated) {
+      setRosterReady(false);
+      return;
+    }
 
-    if (loading || !isHydrated) return () => { cancelled = true; };
-
-    const minimumLoaderTime = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 700);
-    });
-
-    Promise.all([preloadRosterPortraits(roster), minimumLoaderTime]).then(() => {
-      if (!cancelled) setRosterReady(true);
-    });
-
-    return () => { cancelled = true; };
+    setRosterReady(true);
+    warmRosterPortraits(roster);
   }, [loading, isHydrated, roster]);
 
   function toggle(a: Athlete) {

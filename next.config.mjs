@@ -60,7 +60,7 @@ export default withPWA({
   register: false,
   // Version Workbox's cache namespace so this deployment cannot reuse caches
   // produced by earlier service-worker policies.
-  cacheId: 'frag-naija-sw-v4',
+  cacheId: 'frag-naija-sw-v5',
   skipWaiting: true,
   clientsClaim: true,
   // The app shell is client-rendered and fetches admin-managed content from
@@ -111,6 +111,26 @@ export default withPWA({
       options: {
         cacheName: 'fn-assets-v1',
         expiration: { maxEntries: 80, maxAgeSeconds: 604800 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+    {
+      // Supabase Storage public media assets
+      urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'fn-supabase-media-v1',
+        expiration: { maxEntries: 250, maxAgeSeconds: 604800 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+    {
+      // Remote CDN / uploaded image files
+      urlPattern: /^https?:\/\/[^/]+\/.*\.(?:png|jpe?g|webp|avif|gif|svg)(?:\?.*)?$/i,
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'fn-remote-images-v1',
+        expiration: { maxEntries: 250, maxAgeSeconds: 604800 },
         cacheableResponse: { statuses: [0, 200] },
       },
     },

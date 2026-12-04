@@ -393,7 +393,7 @@ function FeaturedAthleteCard({ item, index, primary, secondary }: { item: Featur
       <Link href={`/athletes/${athlete.id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-green">
         <div className="relative h-28 overflow-hidden bg-fn-dark sm:h-32">
           {athlete.photo_url ? (
-            <OptimizedImage src={athlete.photo_url} alt={name} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" loading="lazy" width={152} height={112} />
+            <OptimizedImage src={athlete.photo_url} alt={name} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" loading="eager" width={152} height={112} />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_center,rgba(77,255,110,.16),transparent_62%)] text-fn-green"><ShieldCheck size={32} /></div>
           )}
@@ -548,6 +548,7 @@ export default function HomePage() {
     gameAthletes.slice(0, 3).forEach((athlete) => {
       if (!athlete.athlete?.photo_url) return;
       const image = new Image();
+      image.referrerPolicy = 'no-referrer';
       image.decoding = 'async';
       image.src = athlete.athlete.photo_url;
     });
