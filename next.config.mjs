@@ -50,6 +50,15 @@ const nextConfig = {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0, must-revalidate' }],
       },
+      {
+        // Never cache OAuth callbacks or auth flows.
+        source: '/auth/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, max-age=0, must-revalidate' },
+          { key: 'CDN-Cache-Control', value: 'no-store' },
+          { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
+        ],
+      },
     ];
   },
 };
@@ -60,7 +69,7 @@ export default withPWA({
   register: false,
   // Version Workbox's cache namespace so this deployment cannot reuse caches
   // produced by earlier service-worker policies.
-  cacheId: 'frag-naija-sw-v5',
+  cacheId: 'frag-naija-sw-v6',
   skipWaiting: true,
   clientsClaim: true,
   // The app shell is client-rendered and fetches admin-managed content from
@@ -80,6 +89,12 @@ export default withPWA({
   buildExcludes: [/app-build-manifest\.json$/],
 
   runtimeCaching: [
+    {
+      // Auth routes (including /auth/callback) must never be intercepted or cached by SW.
+      urlPattern: /^https?:\/\/[^/]+\/auth(?:\/.*)?$/i,
+      handler: 'NetworkOnly',
+      options: {},
+    },
     {
       // Homepage data includes admin-managed content, so bypass service-worker
       // caches and show changes as soon as the homepage refetches it.

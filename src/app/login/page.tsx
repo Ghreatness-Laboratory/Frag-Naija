@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import { Mail, Lock, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
@@ -11,9 +11,19 @@ import SocialAuthButtons from '@/components/auth/SocialAuthButtons';
 type Step = 'credentials' | '2fa';
 
 function safeNextPath(value: string | null) {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/';
   return value;
 }
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  access_denied: 'Google sign-in was cancelled. Please try again.',
+  missing_code: 'Google sign-in could not be completed. Please try again.',
+  oauth_failed: 'Google sign-in failed. Please try again or use your email.',
+  oauth_init_failed: 'Unable to start Google sign-in. Please try again.',
+  auth_not_configured: 'Sign-in service is temporarily unavailable. Please try again later.',
+  supabase_not_configured: 'Sign-in service is temporarily unavailable. Please try again later.',
+  unsupported_oauth_provider: 'That sign-in method is not available.',
+};
 
 export default function LoginPage() {
   const nextPath = typeof window === 'undefined' ? '/' : safeNextPath(new URLSearchParams(window.location.search).get('next'));
@@ -27,6 +37,15 @@ export default function LoginPage() {
   // 2FA state
   const [factorId, setFactorId] = useState('');
   const [totpCode, setTotpCode] = useState('');
+
+  useEffect(() => {
+    const rawError = new URLSearchParams(window.location.search).get('error');
+    if (!rawError) return;
+    const mapped = OAUTH_ERROR_MESSAGES[rawError];
+    setError(
+      mapped || (/supabase/i.test(rawError) ? 'Google sign-in failed. Please try again.' : rawError)
+    );
+  }, []);
 
   async function handleCredentials(e: React.FormEvent) {
     e.preventDefault();
@@ -141,7 +160,7 @@ export default function LoginPage() {
         ) : (
           /* ── Credentials step ── */
           <form onSubmit={handleCredentials} className="bg-fn-card border border-fn-gborder rounded-lg p-6 space-y-4">
-            <SocialAuthButtons />
+            <SocialAuthButtons nextPath={nextPath} />
 
             {/* Divider */}
             <div className="relative">

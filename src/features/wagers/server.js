@@ -502,6 +502,25 @@ export async function createWallet(userId, { signupBonusEligible = false } = {})
   return data;
 }
 
+export async function ensureWallet(userId, { signupBonusEligible = false } = {}) {
+  const { data, error } = await supabaseAdmin
+    .from('wallets')
+    .upsert([{
+      user_id: userId,
+      balance: 0,
+      total_won: 0,
+      total_lost: 0,
+      signup_bonus_eligible: signupBonusEligible,
+      signup_bonus_claimed: false,
+    }], { onConflict: 'user_id', ignoreDuplicates: true })
+    .select(WALLET_SELECT)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (data) return data;
+  return getWallet(userId);
+}
+
 export async function getSignupBonusStatus(userId) {
   const wallet = await getWallet(userId);
   const claimed = Boolean(wallet.signup_bonus_claimed);

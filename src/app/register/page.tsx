@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, Lock, Eye, EyeOff, User, UserPlus, Gamepad2, CalendarDays, Gift } from 'lucide-react';
@@ -82,6 +82,12 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pickedGame, setPickedGame] = useState<Game | null>(null);
+
+  useEffect(() => {
+    const rawError = new URLSearchParams(window.location.search).get('error');
+    if (!rawError) return;
+    setError(/supabase/i.test(rawError) ? 'Google sign-up failed. Please try again.' : 'Google sign-up could not be completed. Please try again.');
+  }, []);
 
   function set(field: string) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -166,7 +172,7 @@ export default function RegisterPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="bg-fn-card border border-fn-gborder rounded-lg p-6 space-y-4">
-            <SocialAuthButtons />
+            <SocialAuthButtons nextPath={nextPath} />
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">

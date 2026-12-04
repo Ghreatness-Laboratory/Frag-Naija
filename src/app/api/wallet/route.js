@@ -1,6 +1,6 @@
 import { getCurrentUser } from '@/features/auth/server';
 import { getUserTransactions } from '@/features/deposits/server';
-import { getUserWagers, getWallet, getWalletTransactions } from '@/features/wagers/server';
+import { ensureWallet, getUserWagers, getWallet, getWalletTransactions } from '@/features/wagers/server';
 import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,15 @@ export async function GET() {
     }
 
     const [wallet, deposits, bets, walletTransactions] = await Promise.all([
-      getWallet(user.id).catch((error) => {
+      getWallet(user.id).catch(async (error) => {
+        if (error?.code === 'PGRST116') {
+          try {
+            return await ensureWallet(user.id, { signupBonusEligible: true });
+          } catch (ensureErr) {
+            console.error('Wallet API wallet auto-create failed', { userId: user.id, message: ensureErr?.message });
+            return null;
+          }
+        }
         console.error('Wallet API wallet lookup failed', { userId: user.id, message: error?.message });
         return null;
       }),
