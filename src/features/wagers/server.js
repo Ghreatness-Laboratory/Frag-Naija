@@ -255,40 +255,93 @@ export async function getUserWagers(userId) {
   });
 }
 
-export async function createWager(body) {
-  const question = typeof body.question === 'string' ? body.question.trim() : '';
-  const matchName = typeof body.match_name === 'string' ? body.match_name.trim() : '';
+function normalizeWagerWritePayload(body, { requireAll = true } = {}) {
+  const payload = {};
+
+  if (requireAll || body.question !== undefined) {
+    const question = typeof body.question === 'string' ? body.question.trim() : '';
+    if (!question) throw new Error('Question, match / game fixture, and closing time are required.');
+    payload.question = question;
+  }
+
+  if (requireAll || body.match_name !== undefined) {
+    const matchName = typeof body.match_name === 'string' ? body.match_name.trim() : '';
+    if (!matchName) throw new Error('Question, match / game fixture, and closing time are required.');
+    payload.match_name = matchName;
+  }
+
+  if (requireAll || body.closes_at !== undefined) {
+    if (!body.closes_at) throw new Error('Question, match / game fixture, and closing time are required.');
+    payload.closes_at = body.closes_at;
+  }
+
+  if (body.subtitle !== undefined) {
+    payload.subtitle = typeof body.subtitle === 'string' ? body.subtitle.trim() : null;
+  }
+
   const type = body.type ?? 'binary';
-  const options = Array.isArray(body.options) ? body.options : [];
-
-  if (!question || !matchName || !body.closes_at) {
-    throw new Error('Question, match / game fixture, and closing time are required.');
-  }
-  if (!['binary', 'player_pick', 'team_pick'].includes(type)) {
-    throw new Error('Choose a valid wager type.');
-  }
-  if ((type === 'player_pick' || type === 'team_pick') &&
-    (options.length < 2 || options.some((option) => !String(option?.label ?? '').trim() || !Number.isFinite(Number(option?.odds)) || Number(option.odds) <= 1))) {
-    throw new Error('Pick wagers need at least two named options with odds greater than 1.');
+  if (requireAll || body.type !== undefined) {
+    if (!['binary', 'player_pick', 'team_pick'].includes(type)) {
+      throw new Error('Choose a valid wager type.');
+    }
+    payload.type = type;
   }
 
-  const rawStatus = typeof body.status === 'string' ? body.status.trim() : '';
-  const status = !rawStatus || rawStatus.toLowerCase() === 'active' ? 'Active' : rawStatus;
-  const gameSlug = typeof body.game_slug === 'string' && body.game_slug.trim()
-    ? body.game_slug.trim()
-    : 'pubg-mobile';
+  if (requireAll || body.options !== undefined) {
+    const options = Array.isArray(body.options) ? body.options : [];
+    if ((type === 'player_pick' || type === 'team_pick') &&
+      (options.length < 2 || options.some((option) => !String(option?.label ?? '').trim() || !Number.isFinite(Number(option?.odds)) || Number(option.odds) <= 1))) {
+      throw new Error('Pick wagers need at least two named options with odds greater than 1.');
+    }
+    payload.options = options;
+  }
 
-  const payload = {
-    ...body,
-    question,
-    match_name: matchName,
-    type,
-    options,
-    status,
-    game_slug: gameSlug,
-  };
+  if (requireAll || body.status !== undefined) {
+    const rawStatus = typeof body.status === 'string' ? body.status.trim() : '';
+    payload.status = !rawStatus || rawStatus.toLowerCase() === 'active' ? 'Active' : rawStatus;
+  }
+
+  if (requireAll || body.game_slug !== undefined) {
+    payload.game_slug = typeof body.game_slug === 'string' && body.game_slug.trim()
+      ? body.game_slug.trim()
+      : 'pubg-mobile';
+  }
+
+  if (body.pool_total !== undefined) payload.pool_total = Number(body.pool_total || 0);
+  if (body.trade_count !== undefined) payload.trade_count = Number(body.trade_count || 0);
+  if (body.yes_odds !== undefined) payload.yes_odds = Number(body.yes_odds);
+  if (body.no_odds !== undefined) payload.no_odds = Number(body.no_odds);
+  if (body.yes_price !== undefined) payload.yes_price = Number(body.yes_price);
+  if (body.no_price !== undefined) payload.no_price = Number(body.no_price);
+  if (body.hot !== undefined) payload.hot = Boolean(body.hot);
+  if (body.featured_on_home !== undefined) payload.featured_on_home = Boolean(body.featured_on_home);
+
+  return payload;
+}
+
+export async function createWager(body) {
+  const payload = normalizeWagerWritePayload(body, { requireAll: true });
   const { data, error } = await supabaseAdmin.from('wagers').insert([payload]).select().single();
   if (error) throw error;
+
+  return data;
+}
+
+export async function updateWager(id, body) {
+  if (!id) throw new Error('Wager ID is required.');
+  const payload = normalizeWagerWritePayload(body, { requireAll: false });
+  if (!Object.keys(payload).length) {
+    throw new Error('No valid wager fields provided to update.');
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('wagers')
+    .update(payload)
+    .eq('id', id)
+    .select(WAGER_SELECT)
+    .single();
+  if (error) throw error;
+  if (!data) throw new Error('Wager not found.');
 
   return data;
 }

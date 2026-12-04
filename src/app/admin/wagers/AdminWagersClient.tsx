@@ -40,9 +40,18 @@ function AdminWagersContent() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch('/api/wagers', { cache: 'no-store' });
-    setRows(await res.json());
-    setLoading(false);
+    try {
+      const res = await fetch('/api/wagers', { cache: 'no-store', credentials: 'include' });
+      const data = await res.json().catch(() => []);
+      if (!res.ok) {
+        throw new Error((data as { error?: string })?.error || `Failed to load wagers (${res.status})`);
+      }
+      setRows(Array.isArray(data) ? data : []);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to load wagers');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -154,12 +163,21 @@ function AdminWagersContent() {
   }
 
   async function toggleHot(row: Record<string, unknown>) {
-    await fetch(`/api/wagers/${row.id}/hot`, { method: 'PATCH', credentials: 'include' });
-    load();
+    setError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`/api/wagers/${row.id}/hot`, { method: 'PATCH', credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to update hot status (${res.status})`);
+      await load();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to update hot status');
+    }
   }
 
   function openSettle(row: Record<string, unknown>) {
     setSettleId(String(row.id));
+    setError('');
     const rowType = String(row.type ?? 'binary');
     if (rowType === 'player_pick' || rowType === 'team_pick') {
       const opts = Array.isArray(row.options) ? row.options as Array<{label: string}> : [];
@@ -172,13 +190,24 @@ function AdminWagersContent() {
   async function handleSettle() {
     if (!settleId || !outcome) return;
     setSaving(true);
-    await fetch(`/api/wagers/${settleId}/settle`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ outcome }),
-    });
-    setSaving(false); setSettleId(null); load();
+    setError('');
+    try {
+      const res = await fetch(`/api/wagers/${settleId}/settle`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ outcome }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to settle wager (${res.status})`);
+      setSettleId(null);
+      setSuccess('Wager settled successfully.');
+      await load();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to settle wager');
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleDelete(row: Record<string, unknown>) {
@@ -215,6 +244,12 @@ function AdminWagersContent() {
       </div>
 
       <AdminGameFilter currentSlug={gameSlug} />
+
+      {error && !open && !settleId && (
+        <p role="alert" className="mb-4 rounded border border-fn-red/30 bg-fn-red/10 px-3 py-2 text-xs text-fn-red">
+          {error}
+        </p>
+      )}
 
       {success && (
         <p role="status" className="mb-4 rounded border border-fn-green/30 bg-fn-green/10 px-3 py-2 text-xs text-fn-green">
@@ -462,6 +497,8 @@ function AdminWagersContent() {
               >NO Wins</button>
             </div>
           )}
+
+          {error && <p role="alert" className="text-fn-red text-xs bg-fn-red/10 border border-fn-red/20 rounded px-3 py-2">{error}</p>}
 
           <button
             onClick={handleSettle}

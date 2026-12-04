@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
-import { getWagerById, deleteWager } from '@/lib/db';
-import { supabaseAdmin } from '@/lib/supabase-admin';
+import { getWagerById, updateWager, deleteWager } from '@/lib/db';
 import { checkAdmin } from '@/lib/checkAdmin';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
 
 export async function GET(request, { params }) {
   try {
     const data = await getWagerById(params.id);
-    return NextResponse.json(data);
+    return NextResponse.json(data, { headers: NO_STORE_HEADERS });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 404 });
+    const message = e?.message || 'Wager not found';
+    return NextResponse.json({ error: message }, { status: 404, headers: NO_STORE_HEADERS });
   }
 }
 
@@ -20,12 +23,18 @@ export async function PUT(request, { params }) {
 
   try {
     const body = await request.json();
-    const { data, error } = await supabaseAdmin
-      .from('wagers').update(body).eq('id', params.id).select().single();
-    if (error) throw error;
-    return NextResponse.json(data);
+    const data = await updateWager(params.id, body);
+    return NextResponse.json(data, { headers: NO_STORE_HEADERS });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const message = e?.message || 'Failed to update wager';
+    const isValidationError = [
+      'Wager ID is required.',
+      'No valid wager fields provided to update.',
+      'Question, match / game fixture, and closing time are required.',
+      'Choose a valid wager type.',
+      'Pick wagers need at least two named options with odds greater than 1.',
+    ].includes(message);
+    return NextResponse.json({ error: message }, { status: isValidationError ? 400 : 500, headers: NO_STORE_HEADERS });
   }
 }
 
@@ -35,8 +44,9 @@ export async function DELETE(request, { params }) {
 
   try {
     const result = await deleteWager(params.id);
-    return NextResponse.json(result || { deleted: true });
+    return NextResponse.json(result || { deleted: true }, { headers: NO_STORE_HEADERS });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 400 });
+    const message = e?.message || 'Failed to delete wager';
+    return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE_HEADERS });
   }
 }

@@ -60,7 +60,7 @@ export default withPWA({
   register: false,
   // Version Workbox's cache namespace so this deployment cannot reuse caches
   // produced by earlier service-worker policies.
-  cacheId: 'frag-naija-sw-v3',
+  cacheId: 'frag-naija-sw-v4',
   skipWaiting: true,
   clientsClaim: true,
   // The app shell is client-rendered and fetches admin-managed content from
@@ -83,19 +83,20 @@ export default withPWA({
     {
       // Homepage data includes admin-managed content, so bypass service-worker
       // caches and show changes as soon as the homepage refetches it.
-      urlPattern: /^\/api\/homepage-data/i,
+      // Note: Workbox RegExpRoute matches against full url.href.
+      urlPattern: /^https?:\/\/[^/]+\/api\/homepage-data(?:[/?#]|$)/i,
       handler: 'NetworkOnly',
       options: {},
     },
     {
-      // API routes — keep live/account data uncached unless explicitly handled above.
-      urlPattern: /^\/api\/.*/i,
+      // API routes — keep live/account data strictly uncached.
+      urlPattern: /^https?:\/\/[^/]+\/api\/.*/i,
       handler: 'NetworkOnly',
       options: {},
     },
     {
       // Next.js immutable static bundles
-      urlPattern: /^\/_next\/static\/.*/i,
+      urlPattern: /^https?:\/\/[^/]+\/_next\/static\/.*/i,
       handler: 'CacheFirst',
       options: {
         cacheName: 'fn-static-v1',
@@ -105,7 +106,7 @@ export default withPWA({
     },
     {
       // Logo, icon and player media assets (root and /icons/ /logos/ dirs)
-      urlPattern: /^(?:\/)(?:icons|logos|uploads|athletes)\/|\/logo[^/]*\.(jpe?g|png|svg|webp)/i,
+      urlPattern: /^https?:\/\/[^/]+\/(?:(?:icons|logos|uploads|athletes)\/.*|logo[^/]*\.(?:jpe?g|png|svg|webp))$/i,
       handler: 'CacheFirst',
       options: {
         cacheName: 'fn-assets-v1',
