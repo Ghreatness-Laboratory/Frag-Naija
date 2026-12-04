@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 function userDisplayName(user) {
   return user?.user_metadata?.username || user?.email?.split('@')[0] || 'Unknown Manager';
@@ -38,11 +40,11 @@ export async function GET(request) {
       squad_value: Number(squad.squad_value || 0),
     }));
 
-    return NextResponse.json({
+    return noStoreJson({
       visibility: 'public_full',
       rows,
     });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Unable to load fantasy leaderboard.' }, { status: 500 });
+    return noStoreJson({ error: error.message || 'Unable to load fantasy leaderboard.' }, { status: 500 });
   }
 }

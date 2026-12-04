@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { adminUpdateWithdrawal } from '@/features/withdrawals/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function PATCH(request, { params }) {
   const authErr = await checkAdmin();
@@ -12,12 +14,12 @@ export async function PATCH(request, { params }) {
     const { action, note } = await request.json();
 
     if (!action) {
-      return NextResponse.json({ error: 'action is required' }, { status: 400 });
+      return noStoreJson({ error: 'action is required' }, { status: 400 });
     }
 
     const result = await adminUpdateWithdrawal(params.id, { action, note, adminId: 'admin' });
-    return NextResponse.json(result);
+    return noStoreJson(result);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 400 });
+    return noStoreJson({ error: e.message }, { status: 400 });
   }
 }

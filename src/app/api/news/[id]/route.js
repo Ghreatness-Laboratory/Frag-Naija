@@ -1,10 +1,12 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getCurrentUser } from '@/features/auth/server';
 import { getNewsById, updateNews, deleteNews, toggleNewsLike, createNewsComment, recordAnonymousNewsView, toggleAnonymousNewsLike } from '@/features/news/server';
 import { cookies } from 'next/headers';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 function getSessionId() {
   const cookieStore = cookies();
@@ -22,7 +24,7 @@ export async function GET(request, { params }) {
     if (adminPreview) {
       const authErr = await checkAdmin();
       if (authErr) return authErr;
-      return NextResponse.json(await getNewsById(params.id, { admin: true }));
+      return noStoreJson(await getNewsById(params.id, { admin: true }));
     }
 
     const user = await getCurrentUser();
@@ -38,10 +40,10 @@ export async function GET(request, { params }) {
     }
     
     const data = await getNewsById(params.id, { currentUserId: user?.id, recordView: false });
-    if (!data.published) return NextResponse.json({ error: 'Article not found' }, { status: 404 });
-    return NextResponse.json(data);
+    if (!data.published) return noStoreJson({ error: 'Article not found' }, { status: 404 });
+    return noStoreJson(data);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 404 });
+    return noStoreJson({ error: e.message }, { status: 404 });
   }
 }
 
@@ -53,25 +55,25 @@ export async function POST(request, { params }) {
       const user = await getCurrentUser();
       if (user) {
         // Logged-in user: use per-user like tracking
-        return NextResponse.json(await toggleNewsLike(params.id, user.id));
+        return noStoreJson(await toggleNewsLike(params.id, user.id));
       } else {
         // Anonymous user: use session-based like tracking
         const sessionId = getSessionId();
-        return NextResponse.json(await toggleAnonymousNewsLike(params.id, sessionId));
+        return noStoreJson(await toggleAnonymousNewsLike(params.id, sessionId));
       }
     }
     
     if (body.action === 'comment') {
       const user = await getCurrentUser();
       if (!user) {
-        return NextResponse.json({ error: 'Login required to comment' }, { status: 401 });
+        return noStoreJson({ error: 'Login required to comment' }, { status: 401 });
       }
-      return NextResponse.json(await createNewsComment(params.id, user.id, body.body), { status: 201 });
+      return noStoreJson(await createNewsComment(params.id, user.id, body.body), { status: 201 });
     }
     
-    return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });
+    return noStoreJson({ error: 'Unsupported action' }, { status: 400 });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -82,9 +84,9 @@ export async function PUT(request, { params }) {
   try {
     const body = await request.json();
     const data = await updateNews(params.id, body);
-    return NextResponse.json(data);
+    return noStoreJson(data);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -94,8 +96,8 @@ export async function DELETE(request, { params }) {
 
   try {
     await deleteNews(params.id);
-    return NextResponse.json({ deleted: true });
+    return noStoreJson({ deleted: true });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

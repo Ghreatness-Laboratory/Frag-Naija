@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreFetch } from '@/features/shared/server/noStore';
 import { createWallet, getWallet } from '@/features/wagers/server';
 import { createReferral } from '@/features/offers.server';
 import { ensureUserProfile, getUserProfile, resolveReferralCode, validateMinimumAge } from '@/features/userProfile.server';
@@ -12,7 +13,11 @@ export function createPublicSupabaseClient() {
   if (!url || !anonKey) {
     throw new Error('Supabase credentials are not configured');
   }
-  return createClient(url, anonKey);
+  return createClient(url, anonKey, {
+    global: {
+      fetch: noStoreFetch,
+    },
+  });
 }
 
 export async function loginWithPassword({ email, password }) {
@@ -95,7 +100,7 @@ export async function getCurrentUser() {
     const userClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      { global: { headers: { Authorization: `Bearer ${token}` } } }
+      { global: { fetch: noStoreFetch, headers: { Authorization: `Bearer ${token}` } } }
     );
     const { data } = await userClient.auth.mfa.listFactors();
     factors = data?.totp ?? [];

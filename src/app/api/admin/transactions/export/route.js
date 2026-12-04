@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getAllTransactions } from '@/features/deposits/server';
+import { NO_STORE_HEADERS, noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET() {
   const authErr = await checkAdmin();
@@ -30,11 +33,12 @@ export async function GET() {
     return new NextResponse(csv, {
       status: 200,
       headers: {
+        ...NO_STORE_HEADERS,
         'Content-Type':        'text/csv',
         'Content-Disposition': `attachment; filename="transactions_${Date.now()}.csv"`,
       },
     });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

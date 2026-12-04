@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { toggleWagerHot } from '@/lib/db';
 import { checkAdmin } from '@/lib/checkAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function PATCH(request, { params }) {
   const authErr = await checkAdmin();
@@ -10,8 +12,8 @@ export async function PATCH(request, { params }) {
 
   try {
     const data = await toggleWagerHot(params.id);
-    return NextResponse.json(data);
+    return noStoreJson(data);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

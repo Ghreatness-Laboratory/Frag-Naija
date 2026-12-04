@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/features/auth/server';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
 import { groqChat } from '@/lib/groq';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const SYSTEM_PROMPT = `You are FragNaija Support AI — the official assistant for FragNaija, Nigeria's premier esports platform.
 
@@ -49,7 +51,7 @@ export async function POST(request) {
     const user = await getCurrentUser();
     const body = await request.json();
     const messages = normalizeMessages(body.messages);
-    if (!messages.length) return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+    if (!messages.length) return noStoreJson({ error: 'Message is required' }, { status: 400 });
 
     const answer = await groqChat([{ role: 'system', content: SYSTEM_PROMPT }, ...messages]);
 
@@ -58,9 +60,9 @@ export async function POST(request) {
       .insert([{ user_id: user?.id ?? null, provider: 'groq', messages, response: answer }])
       .then(() => {});
 
-    return NextResponse.json({ message: answer });
+    return noStoreJson({ message: answer });
   } catch (e) {
     console.error('[support-chat]', e);
-    return NextResponse.json({ error: 'Support is unavailable right now. Please try again shortly.' }, { status: 500 });
+    return noStoreJson({ error: 'Support is unavailable right now. Please try again shortly.' }, { status: 500 });
   }
 }

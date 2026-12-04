@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getAllWithdrawals } from '@/features/withdrawals/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   const authErr = await checkAdmin();
@@ -13,8 +15,8 @@ export async function GET(request) {
     const status = searchParams.get('status') || undefined;
 
     const withdrawals = await getAllWithdrawals({ status });
-    return NextResponse.json(withdrawals);
+    return noStoreJson(withdrawals);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

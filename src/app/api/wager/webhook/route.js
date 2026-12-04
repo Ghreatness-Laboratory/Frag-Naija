@@ -1,11 +1,13 @@
-import { NextResponse } from 'next/server';
 import { verifyWebhookSignature } from '@/lib/paystack';
 import { createWagerBet, getUserIdByEmail } from '@/features/wagers/server';
 import { processDeposit } from '@/features/deposits/server';
 import { updateWithdrawalTransferInfo, adminUpdateWithdrawal } from '@/features/withdrawals/server';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function POST(request) {
   try {
@@ -13,7 +15,7 @@ export async function POST(request) {
     const signature = request.headers.get('x-paystack-signature');
 
     if (!signature || !verifyWebhookSignature(rawBody, signature)) {
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+      return noStoreJson({ error: 'Invalid signature' }, { status: 401 });
     }
 
     const event = JSON.parse(rawBody);
@@ -31,7 +33,7 @@ export async function POST(request) {
         await updateWithdrawalTransferInfo(withdrawal.id, { paystack_transfer_code: transfer_code, paystack_reference: reference });
         await adminUpdateWithdrawal(withdrawal.id, { action: 'complete', note: 'Auto-completed via Paystack transfer webhook', adminId: 'paystack-webhook' });
       }
-      return NextResponse.json({ received: true });
+      return noStoreJson({ received: true });
     }
 
     if (event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
@@ -44,12 +46,12 @@ export async function POST(request) {
       if (withdrawal) {
         await adminUpdateWithdrawal(withdrawal.id, { action: 'fail', note: `Transfer ${event.event} via Paystack webhook`, adminId: 'paystack-webhook' });
       }
-      return NextResponse.json({ received: true });
+      return noStoreJson({ received: true });
     }
 
     // ── Charge events (deposits / wager bets) ────────────────────────────────
     if (event.event !== 'charge.success') {
-      return NextResponse.json({ received: true });
+      return noStoreJson({ received: true });
     }
 
     const { reference, metadata, amount, customer } = event.data;
@@ -59,11 +61,11 @@ export async function POST(request) {
       const userId = metadata.user_id;
       if (!userId) {
         console.error('Deposit webhook missing user_id in metadata', { reference });
-        return NextResponse.json({ received: true });
+        return noStoreJson({ received: true });
       }
       const result = await processDeposit({ reference, userId, amountPaid: amountNGN });
       console.info('Deposit webhook processed:', { reference, userId, result });
-      return NextResponse.json({ received: true });
+      return noStoreJson({ received: true });
     }
 
     // Wager bet / accumulator flow
@@ -87,9 +89,9 @@ export async function POST(request) {
       });
     }
 
-    return NextResponse.json({ received: true });
+    return noStoreJson({ received: true });
   } catch (e) {
     console.error('Webhook error:', e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

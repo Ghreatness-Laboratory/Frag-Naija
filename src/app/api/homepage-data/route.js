@@ -6,19 +6,13 @@ import { getFeaturedAthletes } from '@/features/featuredAthletes.server';
 import { listPartners } from '@/features/partners.server';
 import { listStakeholders } from '@/features/stakeholders.server';
 import { getPublicMarketplaceListings } from '@/features/marketplace/server';
+import { NO_STORE_HEADERS } from '@/features/shared/server/noStore';
 
 // Featured teams read the manually managed team stats directly on every request
 // so an admin save cannot leave a stale duplicate ranking on the home page.
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-const NO_STORE_HEADERS = {
-  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
-  'CDN-Cache-Control': 'no-store',
-  'Vercel-CDN-Cache-Control': 'no-store',
-  Pragma: 'no-cache',
-  Expires: '0',
-};
+export const fetchCache = 'force-no-store';
 
 const TEAM_FIELDS = 'id,name,logo_url,region,rank,points,gold_count,silver_count,bronze_count,kills,strength,game_slug';
 const TOURNAMENT_FIELDS = 'id,name,start_date,end_date,status,game,prize_pool,currency';

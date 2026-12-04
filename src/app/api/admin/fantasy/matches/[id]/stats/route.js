@@ -1,28 +1,30 @@
-import { NextResponse } from 'next/server';
 
 import { checkAdmin } from '@/features/shared/server/adminAuth';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
 import { createMatchResultAlert } from '@/features/notifications/server';
 
 import { isFootballGame } from '@/lib/game-categories';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 function badRequest(message, details = {}) {
-  return NextResponse.json({ error: message, ...details }, { status: 400 });
+  return noStoreJson({ error: message, ...details }, { status: 400 });
 }
 
 export async function GET(_request, { params }) {
   const unauthorized = await checkAdmin();
   if (unauthorized) return unauthorized;
   const { data: match, error } = await supabaseAdmin.from('fantasy_matches').select('id, gameweek_id, game_slug, title').eq('id', params.id).maybeSingle();
-  if (error || !match) return NextResponse.json({ error: 'Fantasy match not found.' }, { status: 404 });
+  if (error || !match) return noStoreJson({ error: 'Fantasy match not found.' }, { status: 404 });
   const [{ data: athletes }, { data: stats }, { data: config }] = await Promise.all([
     supabaseAdmin.from('athletes').select('id, name, ign, known_name, team').eq('game_slug', match.game_slug).eq('is_icon', false),
     supabaseAdmin.from('fantasy_match_stats').select('*').eq('match_id', match.id),
     supabaseAdmin.from('fantasy_scoring_config').select('*').eq('game_slug', match.game_slug).maybeSingle(),
   ]);
-  return NextResponse.json({ match, athletes: athletes || [], stats: stats || [], config });
+  return noStoreJson({ match, athletes: athletes || [], stats: stats || [], config });
 }
 
 function normalizeRow(row) {
@@ -58,7 +60,7 @@ export async function POST(request, { params }) {
     .select('id, gameweek_id, game_slug, title, team_a, team_b, status')
     .eq('id', matchId)
     .single();
-  if (matchError || !match) return NextResponse.json({ error: 'Fantasy match not found.' }, { status: 404 });
+  if (matchError || !match) return noStoreJson({ error: 'Fantasy match not found.' }, { status: 404 });
 
   const isFootball = isFootballGame(match.game_slug);
 
@@ -106,7 +108,7 @@ export async function POST(request, { params }) {
   const { error: upsertError } = await supabaseAdmin
     .from('fantasy_match_stats')
     .upsert(upserts, { onConflict: 'match_id,athlete_id' });
-  if (upsertError) return NextResponse.json({ error: upsertError.message }, { status: 500 });
+  if (upsertError) return noStoreJson({ error: upsertError.message }, { status: 500 });
 
   for (const row of upserts) {
     const { data: points, error: pointsError } = await supabaseAdmin.rpc('calculate_fantasy_match_points', {
@@ -122,13 +124,13 @@ export async function POST(request, { params }) {
       p_result: row.result,
       p_goals_conceded: row.goals_conceded,
     });
-    if (pointsError) return NextResponse.json({ error: pointsError.message }, { status: 500 });
+    if (pointsError) return noStoreJson({ error: pointsError.message }, { status: 500 });
     const { error: updateError } = await supabaseAdmin
       .from('fantasy_match_stats')
       .update({ fantasy_points: points, stats_last_edited_at: now })
       .eq('match_id', match.id)
       .eq('athlete_id', row.athlete_id);
-    if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+    if (updateError) return noStoreJson({ error: updateError.message }, { status: 500 });
 
     // Sync recent and total fantasy points on athlete record
     const { data: athlete } = await supabaseAdmin
@@ -184,5 +186,5 @@ export async function POST(request, { params }) {
     }
   }
 
-  return NextResponse.json({ rows: savedRows || [], stats_last_edited_at: now, alert });
+  return noStoreJson({ rows: savedRows || [], stats_last_edited_at: now, alert });
 }

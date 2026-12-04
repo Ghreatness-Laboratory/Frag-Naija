@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/features/shared/server/adminAuth';
 import { listTournamentMatches, upsertTournamentMatchState } from '@/features/notifications/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   const unauthorized = await checkAdmin();
@@ -10,9 +12,9 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const matches = await listTournamentMatches({ tournamentId: searchParams.get('tournament') || '' });
-    return NextResponse.json(matches);
+    return noStoreJson(matches);
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Unable to load tournament matches.' }, { status: 500 });
+    return noStoreJson({ error: error.message || 'Unable to load tournament matches.' }, { status: 500 });
   }
 }
 
@@ -31,8 +33,8 @@ export async function POST(request) {
       starts_at: body.starts_at,
       status: body.status,
     });
-    return NextResponse.json(result.match, { status: body.source_id ? 200 : 201 });
+    return noStoreJson(result.match, { status: body.source_id ? 200 : 201 });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Unable to save tournament match.' }, { status: 400 });
+    return noStoreJson({ error: error.message || 'Unable to save tournament match.' }, { status: 400 });
   }
 }

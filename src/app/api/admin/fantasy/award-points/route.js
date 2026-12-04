@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/features/shared/server/adminAuth';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function POST(request) {
   const unauthorized = await checkAdmin();
@@ -14,11 +16,11 @@ export async function POST(request) {
   const mode = body.mode === 'set' ? 'set' : 'add';
 
   if (!athleteId) {
-    return NextResponse.json({ error: 'athlete_id is required.' }, { status: 400 });
+    return noStoreJson({ error: 'athlete_id is required.' }, { status: 400 });
   }
 
   if (!Number.isFinite(points)) {
-    return NextResponse.json({ error: 'points must be a valid number.' }, { status: 400 });
+    return noStoreJson({ error: 'points must be a valid number.' }, { status: 400 });
   }
 
   const { data: athlete, error: fetchError } = await supabaseAdmin
@@ -28,7 +30,7 @@ export async function POST(request) {
     .single();
 
   if (fetchError || !athlete) {
-    return NextResponse.json({ error: 'Athlete not found.' }, { status: 404 });
+    return noStoreJson({ error: 'Athlete not found.' }, { status: 404 });
   }
 
   const existingTotal = Number(athlete.total_fantasy_points) || 0;
@@ -47,10 +49,10 @@ export async function POST(request) {
     .single();
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+    return noStoreJson({ error: updateError.message }, { status: 500 });
   }
 
-  return NextResponse.json({
+  return noStoreJson({
     success: true,
     athlete: updated,
     pointsAwarded: points,

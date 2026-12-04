@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getWagers, createWager } from '@/lib/db';
 import { checkAdmin } from '@/lib/checkAdmin';
+import { NO_STORE_HEADERS } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
-
-const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   try {
@@ -25,7 +26,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const data = await createWager(body);
-    return NextResponse.json(data, { status: 201 });
+    return NextResponse.json(data, { status: 201, headers: NO_STORE_HEADERS });
   } catch (e) {
     const message = e?.message || 'Failed to create wager';
     const isValidationError = [
@@ -33,6 +34,6 @@ export async function POST(request) {
       'Choose a valid wager type.',
       'Pick wagers need at least two named options with odds greater than 1.',
     ].includes(message);
-    return NextResponse.json({ error: message }, { status: isValidationError ? 400 : 500 });
+    return NextResponse.json({ error: message }, { status: isValidationError ? 400 : 500, headers: NO_STORE_HEADERS });
   }
 }

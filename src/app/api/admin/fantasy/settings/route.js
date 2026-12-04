@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
 
 import { checkAdmin } from '@/features/shared/server/adminAuth';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const ALLOWED_TRANSFER_STATUSES = new Set(['open', 'closed', 'scheduled']);
 const ALLOWED_CHIP_STATUSES = new Set(['open', 'closed', 'scheduled']);
@@ -53,8 +55,8 @@ export async function PUT(request) {
   }
 
   const { error } = await supabaseAdmin.from('fantasy_settings').upsert(upserts, { onConflict: 'key' });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({
+  if (error) return noStoreJson({ error: error.message }, { status: 500 });
+  return noStoreJson({
     gameSlug,
     transferWindow,
     chipWindows,
@@ -76,7 +78,7 @@ export async function GET(request) {
   const { data } = await supabaseAdmin.from('fantasy_settings').select('key, value');
   const settingsMap = Object.fromEntries((data || []).map(r => [r.key, r.value]));
 
-  return NextResponse.json({
+  return noStoreJson({
     game_slug: gameSlug,
     roster_locked: Boolean(settingsMap[`${prefix}_roster_locked`]),
     budget: settingsMap[`${prefix}_budget`] ?? (gameSlug === 'fc-mobile' ? 6000000 : 10000000),

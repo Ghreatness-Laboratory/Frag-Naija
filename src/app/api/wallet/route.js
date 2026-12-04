@@ -1,17 +1,17 @@
-import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/features/auth/server';
 import { getUserTransactions } from '@/features/deposits/server';
 import { getUserWagers, getWallet, getWalletTransactions } from '@/features/wagers/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
-
-const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+      return noStoreJson({ error: 'Not authenticated' }, { status: 401 });
     }
 
     const [wallet, deposits, bets, walletTransactions] = await Promise.all([
@@ -56,8 +56,8 @@ export async function GET() {
       })),
     ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
-    return NextResponse.json({ wallet, history }, { headers: NO_STORE_HEADERS });
+    return noStoreJson({ wallet, history });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

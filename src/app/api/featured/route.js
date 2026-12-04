@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getFeatured, createFeatured } from '@/features/featured/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   try {
@@ -13,9 +15,9 @@ export async function GET(request) {
       if (!authErr) opts = {};
     }
     const data = await getFeatured(opts);
-    return NextResponse.json(data);
+    return noStoreJson(data);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -26,8 +28,8 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const data = await createFeatured(body);
-    return NextResponse.json(data, { status: 201 });
+    return noStoreJson(data, { status: 201 });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

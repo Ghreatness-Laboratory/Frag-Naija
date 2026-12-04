@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { noStoreFetch } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const OAUTH_PROVIDERS = new Set(['google', 'discord', 'facebook']);
 
@@ -19,7 +22,9 @@ export async function GET(request, { params }) {
     return NextResponse.redirect(`${siteUrl}/login?error=supabase_not_configured`);
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: noStoreFetch },
+  });
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

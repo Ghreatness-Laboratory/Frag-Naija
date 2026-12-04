@@ -1,11 +1,13 @@
-import { NextResponse } from 'next/server';
 import { initializeTransaction, generateReference } from '@/lib/paystack';
 import { getWagerForPlacement, createWagerBet } from '@/features/wagers/server';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
 import { getCurrentUser } from '@/features/auth/server';
 import { MAX_WAGER_AMOUNT, MIN_STAKE_NGN } from '@/features/wagers/constants';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function POST(request) {
   try {
@@ -13,7 +15,7 @@ export async function POST(request) {
     const { wager_id, selection, amount } = body;
     const currentUser = await getCurrentUser();
     if (!currentUser?.id || !currentUser.email) {
-      return NextResponse.json({ error: 'Sign in to place a wager' }, { status: 401 });
+      return noStoreJson({ error: 'Sign in to place a wager' }, { status: 401 });
     }
     const email = currentUser.email;
     const requestedSelections = Array.isArray(body.selections)
@@ -23,7 +25,7 @@ export async function POST(request) {
         : [];
 
     if (!requestedSelections.length || !amount) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: 'selection(s) and amount are required' },
         { status: 400 }
       );
@@ -31,19 +33,19 @@ export async function POST(request) {
 
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      return NextResponse.json({ error: 'Enter a valid wager amount' }, { status: 400 });
+      return noStoreJson({ error: 'Enter a valid wager amount' }, { status: 400 });
     }
 
     if (!/^\d+(\.\d{1,2})?$/.test(String(amount))) {
-      return NextResponse.json({ error: 'Wager amount may include at most 2 decimal places' }, { status: 400 });
+      return noStoreJson({ error: 'Wager amount may include at most 2 decimal places' }, { status: 400 });
     }
 
     if (numericAmount < MIN_STAKE_NGN) {
-      return NextResponse.json({ error: `Minimum wager amount is ₦${MIN_STAKE_NGN.toLocaleString('en-NG')}` }, { status: 400 });
+      return noStoreJson({ error: `Minimum wager amount is ₦${MIN_STAKE_NGN.toLocaleString('en-NG')}` }, { status: 400 });
     }
 
     if (numericAmount > MAX_WAGER_AMOUNT) {
-      return NextResponse.json({ error: `Maximum wager amount is ₦${MAX_WAGER_AMOUNT.toLocaleString('en-NG')}` }, { status: 400 });
+      return noStoreJson({ error: `Maximum wager amount is ₦${MAX_WAGER_AMOUNT.toLocaleString('en-NG')}` }, { status: 400 });
     }
 
     const seenWagers = new Set();
@@ -52,12 +54,12 @@ export async function POST(request) {
 
     for (const requested of requestedSelections) {
       if (!requested.wager_id || !requested.selection) {
-        return NextResponse.json({ error: 'Each selection requires wager_id and selection' }, { status: 400 });
+        return noStoreJson({ error: 'Each selection requires wager_id and selection' }, { status: 400 });
       }
 
       const wagerKey = String(requested.wager_id);
       if (seenWagers.has(wagerKey)) {
-        return NextResponse.json({ error: 'Duplicate/conflicting selections from the same wager are not allowed' }, { status: 400 });
+        return noStoreJson({ error: 'Duplicate/conflicting selections from the same wager are not allowed' }, { status: 400 });
       }
       seenWagers.add(wagerKey);
 
@@ -65,15 +67,15 @@ export async function POST(request) {
       try {
         wager = await getWagerForPlacement(requested.wager_id);
       } catch {
-        return NextResponse.json({ error: 'Wager not found' }, { status: 404 });
+        return noStoreJson({ error: 'Wager not found' }, { status: 404 });
       }
 
       if (wager.status !== 'Active') {
-        return NextResponse.json({ error: 'One or more wagers are no longer active' }, { status: 400 });
+        return noStoreJson({ error: 'One or more wagers are no longer active' }, { status: 400 });
       }
 
       if (new Date(wager.closes_at) < new Date()) {
-        return NextResponse.json({ error: 'One or more wagers have closed' }, { status: 400 });
+        return noStoreJson({ error: 'One or more wagers have closed' }, { status: 400 });
       }
 
       const options = Array.isArray(wager.options) ? wager.options : [];
@@ -83,13 +85,13 @@ export async function POST(request) {
       if (hasOptions) {
         const option = options.find((o) => o.label === requested.selection);
         if (!option) {
-          return NextResponse.json({ error: 'Invalid wager option selection' }, { status: 400 });
+          return noStoreJson({ error: 'Invalid wager option selection' }, { status: 400 });
         }
         odds = Number(option.odds ?? 1);
       } else if (['YES', 'NO'].includes(requested.selection)) {
         odds = requested.selection === 'YES' ? wager.yes_odds : wager.no_odds;
       } else {
-        return NextResponse.json({ error: 'selection must be YES or NO' }, { status: 400 });
+        return noStoreJson({ error: 'selection must be YES or NO' }, { status: 400 });
       }
 
       combinedOdds *= Number(odds);
@@ -128,17 +130,17 @@ export async function POST(request) {
           if (index === 0) { slipCode = placedBet?.slip_code || null; verificationId = placedBet?.verification_id || null; }
         }
 
-        return NextResponse.json({ paid_from_wallet: true, potential, reference, slip_code: slipCode, verification_id: verificationId, combined_odds: combinedOdds });
+        return noStoreJson({ paid_from_wallet: true, potential, reference, slip_code: slipCode, verification_id: verificationId, combined_odds: combinedOdds });
       }
     }
 
     // ── Fall back to Paystack checkout ──────────────────────────────────────
     if (!process.env.PAYSTACK_SECRET_KEY) {
-      return NextResponse.json({ error: 'PAYSTACK_SECRET_KEY is not configured' }, { status: 500 });
+      return noStoreJson({ error: 'PAYSTACK_SECRET_KEY is not configured' }, { status: 500 });
     }
 
     if (!process.env.NEXT_PUBLIC_SITE_URL) {
-      return NextResponse.json({ error: 'NEXT_PUBLIC_SITE_URL is not configured' }, { status: 500 });
+      return noStoreJson({ error: 'NEXT_PUBLIC_SITE_URL is not configured' }, { status: 500 });
     }
 
     const reference = generateReference('FN');
@@ -161,13 +163,13 @@ export async function POST(request) {
     });
 
     if (!result.status) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: `Paystack: ${result.message || 'Payment initialization failed'}` },
         { status: 502 }
       );
     }
 
-    return NextResponse.json({
+    return noStoreJson({
       authorization_url: result.data.authorization_url,
       reference:         result.data.reference,
       slip_code: null,
@@ -175,6 +177,6 @@ export async function POST(request) {
       combined_odds: combinedOdds,
     });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

@@ -1,15 +1,17 @@
-import { NextResponse } from 'next/server';
 
 import { getCurrentUser } from '@/features/auth/server';
 import { getWalletTransactions } from '@/features/wagers/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+      return noStoreJson({ error: 'Not authenticated' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -19,8 +21,8 @@ export async function GET(request) {
       limit: Number.isNaN(limit) ? 10 : Math.min(Math.max(limit, 1), 50),
     });
 
-    return NextResponse.json(transactions);
+    return noStoreJson(transactions);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

@@ -1,24 +1,24 @@
-import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/features/auth/server';
 import { getAdminSessionCookieName, verifyAdminSessionToken } from '@/features/shared/server/adminSession';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
-
-const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    if (user) return NextResponse.json(user, { headers: NO_STORE_HEADERS });
+    if (user) return noStoreJson(user);
 
     const adminToken = cookies().get(getAdminSessionCookieName())?.value;
     if (await verifyAdminSessionToken(adminToken)) {
-      return NextResponse.json({ id: 'admin', username: 'Admin', role: 'admin', is_admin: true }, { headers: NO_STORE_HEADERS });
+      return noStoreJson({ id: 'admin', username: 'Admin', role: 'admin', is_admin: true });
     }
 
-    return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    return noStoreJson({ error: 'Not authenticated' }, { status: 401 });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

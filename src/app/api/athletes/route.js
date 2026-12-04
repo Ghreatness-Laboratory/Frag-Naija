@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { getAthletes, getAthleteRoles, createAthlete } from '@/lib/db';
 import { checkAdmin } from '@/lib/checkAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -12,7 +14,7 @@ export async function GET(request) {
 
     if (searchParams.get('distinct') === 'roles') {
       const roles = await getAthleteRoles({ game_slug });
-      return NextResponse.json(roles);
+      return noStoreJson(roles);
     }
 
     const filters = {
@@ -22,7 +24,7 @@ export async function GET(request) {
       is_icon: searchParams.get('is_icon') || '',
     };
     const data = await getAthletes(filters);
-    return NextResponse.json(data);
+    return noStoreJson(data);
   } catch (e) {
     console.error('GET /api/athletes failed', {
       game_slug: searchParams.get('game_slug'),
@@ -32,7 +34,7 @@ export async function GET(request) {
       message: e instanceof Error ? e.message : String(e),
       stack: e instanceof Error ? e.stack : undefined,
     });
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -43,8 +45,8 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const data = await createAthlete(body);
-    return NextResponse.json(data, { status: 201 });
+    return noStoreJson(data, { status: 201 });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

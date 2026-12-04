@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { noStoreFetch } from '@/features/shared/server/noStore';
 
 let client = null;
 
@@ -350,6 +351,9 @@ function createAdminClient() {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+      },
+      global: {
+        fetch: noStoreFetch,
       },
     });
   } catch (err) {

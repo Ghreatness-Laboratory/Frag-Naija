@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/features/shared/server/adminAuth';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function POST() {
   const unauthorized = await checkAdmin();
@@ -28,7 +30,7 @@ export async function POST() {
     .upsert(upserts, { onConflict: 'key' });
 
   if (settingsError) {
-    return NextResponse.json({ error: settingsError.message }, { status: 500 });
+    return noStoreJson({ error: settingsError.message }, { status: 500 });
   }
 
   // Clear existing FC Mobile squads in database so managers start fresh
@@ -41,7 +43,7 @@ export async function POST() {
     console.warn('[Admin FC Mobile Repick] Note on squads reset:', squadsError.message);
   }
 
-  return NextResponse.json({
+  return noStoreJson({
     success: true,
     message: 'FC Mobile fantasy re-pick enabled for all managers. Squads reset.',
     reset_at: now,
@@ -70,13 +72,13 @@ export async function GET() {
       .eq('key', 'fc_mobile_transfer_window')
       .maybeSingle();
 
-    return NextResponse.json({
+    return noStoreJson({
       allow_repick: repickData?.value ?? true,
       reset_at: resetData?.value ?? null,
       transferWindow: windowData?.value ?? { status: 'open', transfersRemaining: 6 },
     });
   } catch (err) {
-    return NextResponse.json({
+    return noStoreJson({
       allow_repick: true,
       reset_at: null,
       transferWindow: { status: 'open', transfersRemaining: 6 },

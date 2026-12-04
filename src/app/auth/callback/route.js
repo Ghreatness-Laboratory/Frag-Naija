@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createWallet } from '@/features/wagers/server';
+import { noStoreFetch } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 const PKCE_VERIFIER_COOKIE = 'frag-naija-oauth-code-verifier';
 
 /** Completes the OAuth PKCE flow and stores the session token used by getCurrentUser(). */
@@ -28,6 +31,9 @@ export async function GET(request) {
     supabaseUrl,
     supabaseAnonKey,
     {
+      global: {
+        fetch: noStoreFetch,
+      },
       auth: {
         flowType: 'pkce',
         autoRefreshToken: false,

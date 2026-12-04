@@ -1,6 +1,8 @@
-import { NextResponse } from 'next/server';
 import { dispatchStartingSoonMatchAlerts } from '@/features/notifications/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 function isAuthorized(request) {
   const secret = process.env.SUPABASE_MATCH_ALERT_SCHEDULER_SECRET;
   const received = request.headers.get('authorization');
@@ -15,11 +17,11 @@ function isAuthorized(request) {
   return Boolean(secret) && received === `Bearer ${secret}`;
 }
 export async function POST(request) {
-  if (!isAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAuthorized(request)) return noStoreJson({ error: 'Unauthorized' }, { status: 401 });
   try {
-    return NextResponse.json(await dispatchStartingSoonMatchAlerts());
+    return noStoreJson(await dispatchStartingSoonMatchAlerts());
   } catch (error) {
     console.error('Supabase match-alert scheduler failed:', error);
-    return NextResponse.json({ error: 'Unable to dispatch match-starting alerts.' }, { status: 500 });
+    return noStoreJson({ error: 'Unable to dispatch match-starting alerts.' }, { status: 500 });
   }
 }

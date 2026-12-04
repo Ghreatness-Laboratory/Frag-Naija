@@ -1,16 +1,16 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getCompanyProfile, updateCompanyProfile } from '@/features/companyProfile.server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET() {
   try {
-    return NextResponse.json(await getCompanyProfile(), {
-      headers: { 'Cache-Control': 'no-store, max-age=0' },
-    });
+    return noStoreJson(await getCompanyProfile());
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -19,8 +19,8 @@ export async function PUT(request) {
   if (authErr) return authErr;
 
   try {
-    return NextResponse.json(await updateCompanyProfile(await request.json()));
+    return noStoreJson(await updateCompanyProfile(await request.json()));
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
 
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
 import { getFantasySquadBudget } from '@/lib/fantasy-pricing';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const DEFAULT_SETTINGS = {
   transferWindow: { gameSlug: 'pubg-mobile', status: 'closed', transfersRemaining: 0, opens: '', closes: '' },
@@ -38,7 +40,7 @@ export async function GET(request) {
 
     const budget = Number(customBudget) || defaultBudget;
 
-    return NextResponse.json({
+    return noStoreJson({
       game_slug: gameSlug,
       budget,
       max_90_plus_players: gameSlug === 'fc-mobile' ? 2 : null,
@@ -49,7 +51,7 @@ export async function GET(request) {
       roster_locked: Boolean(rosterLocked),
     });
   } catch (error) {
-    return NextResponse.json({
+    return noStoreJson({
       ...DEFAULT_SETTINGS,
       game_slug: gameSlug,
       budget: defaultBudget,

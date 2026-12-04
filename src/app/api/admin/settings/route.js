@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getSettings, updateSetting } from '@/features/settings/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET() {
   const authErr = await checkAdmin();
@@ -10,9 +12,9 @@ export async function GET() {
 
   try {
     const settings = await getSettings();
-    return NextResponse.json(settings);
+    return noStoreJson(settings);
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -24,8 +26,8 @@ export async function PUT(request) {
     const body = await request.json();
     // body is { key: value, key2: value2, ... }
     await Promise.all(Object.entries(body).map(([k, v]) => updateSetting(k, v)));
-    return NextResponse.json({ ok: true });
+    return noStoreJson({ ok: true });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

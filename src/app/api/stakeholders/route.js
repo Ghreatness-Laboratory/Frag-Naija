@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { createStakeholder, deleteStakeholder, listStakeholders, updateStakeholder } from '@/features/stakeholders.server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -11,18 +13,16 @@ export async function GET(request) {
     const authErr = await checkAdmin();
     if (authErr) return authErr;
   }
-  return NextResponse.json(await listStakeholders({ includeDrafts: admin }), {
-    headers: { 'Cache-Control': 'no-store, max-age=0' },
-  });
+  return noStoreJson(await listStakeholders({ includeDrafts: admin }));
 }
 
 export async function POST(request) {
   const authErr = await checkAdmin();
   if (authErr) return authErr;
   try {
-    return NextResponse.json(await createStakeholder(await request.json()));
+    return noStoreJson(await createStakeholder(await request.json()));
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -31,9 +31,9 @@ export async function PUT(request) {
   if (authErr) return authErr;
   try {
     const body = await request.json();
-    return NextResponse.json(await updateStakeholder(body.id, body));
+    return noStoreJson(await updateStakeholder(body.id, body));
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
 
@@ -42,8 +42,8 @@ export async function DELETE(request) {
   if (authErr) return authErr;
   try {
     const { searchParams } = new URL(request.url);
-    return NextResponse.json(await deleteStakeholder(searchParams.get('id')));
+    return noStoreJson(await deleteStakeholder(searchParams.get('id')));
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

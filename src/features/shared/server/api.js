@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export function json(data, init) {
-  return NextResponse.json(data, init);
+  return noStoreJson(data, init);
 }
 
 export function created(data) {

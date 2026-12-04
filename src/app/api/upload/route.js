@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
 import { checkAdmin } from '@/features/shared/server/adminAuth';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs'; // sharp needs the Node runtime
 
 const ALLOWED_BUCKETS = ['athletes', 'teams', 'partners', 'highlights', 'team-members', 'shop-items', 'news', 'wager-proofs'];
@@ -34,11 +36,11 @@ export async function POST(request) {
     const bucket = formData.get('bucket') || 'highlights';
 
     if (!file || typeof file === 'string') {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+      return noStoreJson({ error: 'No file provided' }, { status: 400 });
     }
 
     if (!ALLOWED_BUCKETS.includes(bucket)) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: `bucket must be one of: ${ALLOWED_BUCKETS.join(', ')}` },
         { status: 400 }
       );
@@ -48,7 +50,7 @@ export async function POST(request) {
     let buffer = Buffer.from(bytes);
 
     if (buffer.byteLength > MAX_SIZE_MB * 1024 * 1024) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: `File exceeds ${MAX_SIZE_MB}MB limit` },
         { status: 413 }
       );
@@ -95,8 +97,8 @@ export async function POST(request) {
       .from(bucket)
       .getPublicUrl(filename);
 
-    return NextResponse.json({ url: publicUrl, filename });
+    return noStoreJson({ url: publicUrl, filename });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }

@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { getOpenDuelMatches } from '@/features/duels/server';
+import { noStoreJson } from '@/features/shared/server/noStore';
 export const dynamic = 'force-dynamic';
-export async function GET() { const authErr = await checkAdmin(); if (authErr) return authErr; try { return NextResponse.json(await getOpenDuelMatches()); } catch (e) { return NextResponse.json({ error: e.message }, { status: 500 }); } }
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
+export async function GET() { const authErr = await checkAdmin(); if (authErr) return authErr; try { return noStoreJson(await getOpenDuelMatches()); } catch (e) { return noStoreJson({ error: e.message }, { status: 500 }); } }

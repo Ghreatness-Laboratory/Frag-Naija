@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
 import { checkAdmin } from '@/lib/checkAdmin';
 import { supabaseAdmin } from '@/features/shared/server/supabaseAdmin';
+import { noStoreJson } from '@/features/shared/server/noStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function PUT(request) {
   const authErr = await checkAdmin();
@@ -20,8 +22,8 @@ export async function PUT(request) {
       if (setError) throw setError;
     }
 
-    return NextResponse.json({ featuredCount: featuredIds.length });
+    return noStoreJson({ featuredCount: featuredIds.length });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return noStoreJson({ error: e.message }, { status: 500 });
   }
 }
